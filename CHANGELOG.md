@@ -4,6 +4,12 @@ All notable changes to beads-desk are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.0] - 2026-11-28
+
+### Changed
+
+- Mermaid flowcharts in issue descriptions and comments now use rounded right-angle connectors, blue nodes, and blue edge labels by default.
+
 ## [0.22.0] - 2026-11-21
 
 ### Added
