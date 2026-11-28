@@ -200,6 +200,28 @@
   --pele-font-mono: var(--font-mono);
 }
 
+.pele-flowchart {
+  --pele-line: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+  --pele-radius: 10px;
+  --pele-surface: light-dark(
+    color-mix(in oklab, var(--color-info) 55%, var(--color-base-100)),
+    color-mix(in oklab, var(--color-info) 86%, var(--color-base-100))
+  );
+  --pele-border: color-mix(in oklab, var(--color-info) 72%, #2e5180);
+}
+
+.pele-flowchart .pele-node > .pele-label {
+  fill: color-mix(in oklab, var(--color-info) 15%, #172554);
+}
+
+.pele-flowchart .pele-shape-diam > polygon {
+  stroke-dasharray: 3 3;
+}
+
+.pele-flowchart .pele-edge-label > text {
+  fill: light-dark(color-mix(in oklab, var(--color-info) 10%, #1d4ed8), var(--color-info));
+}
+
 .markdown-editor .milkdown .milkdown-code-block .preview {
   overflow-x: auto;
 }

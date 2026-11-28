@@ -33,6 +33,7 @@ export function createMermaidPreview(root: HTMLElement, { loading, enlarge }: La
         idPrefix: `mermaid-${id}`,
         fontFamily: style.getPropertyValue("--pele-font").trim(),
         fontFamilyMono: style.getPropertyValue("--pele-font-mono").trim(),
+        config: { flowchart: { curve: "step" } },
       }).then(
         (svg) => {
           // 누르는 동작은 useEnlargedDiagrams가 편집기 root에서 받아 diagramAt으로 그림을 찾습니다.

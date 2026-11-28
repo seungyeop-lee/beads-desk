@@ -7,4 +7,9 @@ export const peleDom = {
   diagram: "svg.pele",
   /** 그림 안 노드 하나입니다. */
   node: ".pele-node",
+  flowchartNodeShape: (id: string) =>
+    `.pele-flowchart .pele-node[data-id="${id}"] > :is(rect, circle, polygon)`,
+  flowchartNodeLabel: (id: string) => `.pele-flowchart .pele-node[data-id="${id}"] > .pele-label`,
+  flowchartEdgePath: ".pele-flowchart .pele-edge > path:not(.pele-marker)",
+  sequenceParticipant: ".pele-sequence .pele-actor-participant > rect",
 };
