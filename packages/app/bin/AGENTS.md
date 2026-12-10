@@ -11,6 +11,10 @@
 - `stop`은 서버가 응답하지 않아도 process group 전체를 종료합니다. 상태 파일의 pid가 서버의 process group 리더가 아니면(pid가 재사용된 경우) 종료하지 않고 상태 파일만 지웁니다.
 - `stop`과 `restart`는 `$XDG_RUNTIME_DIR/beads-desk`(없으면 OS 임시 디렉터리 아래 `beads-desk`)의 `server.json`에서 pid와 포트를 읽습니다. 서버 로그는 같은 디렉터리의 `server.log`에 쌓입니다.
 
+## next 버전 고정
+
+`dependencies`의 `next`는 `^` 없이 정확한 버전 하나로 적습니다. 배포 패키지의 `.next`는 lockfile의 next로 빌드한 산출물이라, 설치할 때 더 새로운 next가 깔리면 화면 요청이 500(`Error: Invalid URL`)으로 실패합니다. `pnpm add next@<버전>`은 `^`를 붙여 적으므로, next를 올릴 때는 `pnpm add --save-exact next@<버전>`을 씁니다. 범위로 적으면 `packageFiles.test.ts`가 실패합니다.
+
 ## 배포 패키지 설치 확인
 
 배포 패키지 구성(`files`, 의존성, launcher)을 바꿨다면 저장소 밖에서 설치해 실행해 봅니다.

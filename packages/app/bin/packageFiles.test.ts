@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageJson = JSON.parse(readFileSync(resolve(APP_DIR, "package.json"), "utf8")) as {
   bin: Record<string, string>;
+  dependencies: Record<string, string>;
   files: string[];
 };
 
@@ -15,6 +16,12 @@ const IMPORT_PATTERN = /(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 test("launcher가 상대 경로로 불러오는 파일은 모두 package.json files에 들어 있다", () => {
   const unpacked = launcherModules().filter((path) => !isPacked(path));
   expect(unpacked).toEqual([]);
+});
+
+// 배포 tarball의 .next는 lockfile의 next로 빌드한 산출물이라, 설치할 때 다른 next가 깔리면 화면 요청이 500으로 실패합니다.
+// 범위 지정(^, ~)은 npm이 나중에 나온 next를 고르게 하므로, 빌드에 쓴 버전 하나로 고정합니다.
+test("next 의존성은 빌드에 쓴 버전 하나로 고정한다", () => {
+  expect(packageJson.dependencies.next).toMatch(/^\d+\.\d+\.\d+$/);
 });
 
 /** package.json bin의 실행 파일에서 시작해 상대 경로 import를 따라간 파일을 app package 기준 경로로 돌려줍니다. */
