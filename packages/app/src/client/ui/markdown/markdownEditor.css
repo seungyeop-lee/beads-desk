@@ -180,6 +180,16 @@
 }
 
 /*
+ * 본문 표는 칸 폭이 고정(table-layout: fixed)이라, 줄바꿈 지점이 없는 긴 값이 칸보다 넓으면 옆 칸 글자 위로 넘칩니다.
+ * Crepe는 inline code를 inline-block으로 그리는데, ProseMirror가 주는 overflow-wrap: break-word는 그 상자의 최소 폭을 줄이지 않아
+ * 상자가 값 전체 길이로 넓어집니다. anywhere는 최소 폭을 계산할 때도 글자 사이를 줄바꿈 지점으로 쳐서 상자를 칸 폭에 맞춥니다.
+ * 이때도 공백이 있는 문장은 단어 사이에서 먼저 줄을 바꿉니다.
+ */
+.markdown-editor .milkdown .milkdown-table-block :is(th, td) {
+  overflow-wrap: anywhere;
+}
+
+/*
  * Mermaid 그림(pele)의 색과 글꼴입니다. 그림은 이 변수를 참조하므로, 테마가 바뀌면 다시 그리지 않아도 색이 따라 바뀝니다.
  * pele는 간선 라벨의 바탕을 --pele-bg로 칠하므로, 코드 블록 바탕(--crepe-color-surface)과 같은 base-200으로 둡니다.
  * mermaidPreview.ts가 편집기 root에서 --pele-font를 읽어 글자 폭을 재므로, 변수는 root를 감싸는 .markdown-editor에 둡니다.
