@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- New installs open workspace pages again instead of failing with an internal server error.
 - Long values in Markdown table cells, such as inline code, now wrap within the cell instead of overflowing into neighboring cells.
 
 ## [0.23.0] - 2026-11-28
