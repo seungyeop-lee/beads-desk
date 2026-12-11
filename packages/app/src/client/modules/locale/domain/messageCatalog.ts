@@ -9,7 +9,7 @@ import type { RelationKind } from "@/client/modules/issues/domain/issueRelations
 import type { WorkState } from "@/client/modules/issues/domain/workState";
 import type { DiffFileBadge } from "@/client/modules/markdown/domain/diffPreview";
 import type { ActivityKind } from "@/shared/contract/activityFeed";
-import type { Replacement } from "@/shared/contract/issueActions";
+import type { CloseRefusal, Replacement } from "@/shared/contract/issueActions";
 import type { ThemeChoice } from "@/shared/contract/theme";
 import type { BoardColumn } from "@/shared/domain/board/boardColumns";
 import type { BodyField } from "@/shared/domain/issues/bodyFields";
@@ -222,7 +222,8 @@ export type Messages = {
     delete: string;
     confirmDelete: (id: string) => string;
     confirmRemoveDependency: (id: string) => string;
-    confirmForceClose: (reason: string) => string;
+    /** bd가 거부한 종류마다 그 이유를 전제로 묻습니다. reason은 bd가 알려 준 거부 사유 첫 줄입니다. */
+    confirmForceClose: Record<CloseRefusal, (reason: string) => string>;
     sidePanel: (id: string) => string;
     openInMain: string;
     closeSidePanel: string;

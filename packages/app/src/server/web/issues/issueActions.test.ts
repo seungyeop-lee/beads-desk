@@ -203,16 +203,20 @@ describe("closeIssueAction", () => {
     expect(checkWorkspaceChangesNow).toHaveBeenCalledWith("/workspace");
   });
 
-  test("닫기가 거부되면 다시 요청할 수 있다고 알린다", async () => {
+  test("닫기가 거부되면 거부 종류와 함께 다시 요청할 수 있다고 알린다", async () => {
     vi.mocked(bd.closeIssue).mockResolvedValue({
       ok: false,
-      closeBlocked: true,
+      closeBlocked: "otherAssignee",
       error: { message: "cannot close demo-1\n", exitCode: 1 },
     });
 
     const result = await closeIssueAction(routeApiWorkspaceSlug, "demo-1", "", false);
 
-    expect(result).toEqual({ ok: false, closeBlocked: true, error: "cannot close demo-1" });
+    expect(result).toEqual({
+      ok: false,
+      closeBlocked: "otherAssignee",
+      error: "cannot close demo-1",
+    });
     expect(checkWorkspaceChangesNow).not.toHaveBeenCalled();
   });
 });

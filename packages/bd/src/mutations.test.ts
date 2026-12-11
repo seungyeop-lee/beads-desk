@@ -293,7 +293,7 @@ describe("closeIssue", () => {
 
     expect(result).toEqual({
       ok: false,
-      closeBlocked: true,
+      closeBlocked: "openChildrenOrBlockers",
       error: { message: "cannot close demo-1: 1 open child issue(s)\n", exitCode: 1 },
     });
   });

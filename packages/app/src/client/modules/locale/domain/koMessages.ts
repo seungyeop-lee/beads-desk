@@ -236,8 +236,13 @@ export const koMessages: Messages = {
     delete: "이슈 삭제",
     confirmDelete: (id) => `${id} 이슈를 삭제할까요? 되돌릴 수 없습니다.`,
     confirmRemoveDependency: (id) => `${id} 이슈와의 의존 관계를 지울까요?`,
-    confirmForceClose: (reason) =>
-      `열린 하위 이슈나 닫히지 않은 선행 이슈가 있어 bd가 닫기를 거부했습니다.\n\n${reason}\n\n그래도 닫을까요?`,
+    confirmForceClose: {
+      openChildrenOrBlockers: (reason) =>
+        `열린 하위 이슈나 닫히지 않은 선행 이슈가 있어 bd가 닫기를 거부했습니다.\n\n${reason}\n\n그래도 닫을까요?`,
+      otherAssignee: (reason) =>
+        `이 이슈를 다른 담당자가 맡고 있어 bd가 닫기를 거부했습니다.\n\n${reason}\n\n그래도 닫을까요?`,
+      other: (reason) => `bd가 닫기를 거부했습니다.\n\n${reason}\n\n그래도 닫을까요?`,
+    },
     sidePanel: (id) => `${id} 이슈 옆 패널`,
     openInMain: "이 이슈로 이동",
     closeSidePanel: "옆 패널 닫기",

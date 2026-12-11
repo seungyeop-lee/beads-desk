@@ -30,7 +30,7 @@ export async function writeClose(
   const result = await run(cwd);
   // 닫기를 막아 바뀐 것은 없으므로 알리지 않고, 화면이 force로 다시 물을 수 있게 표시만 남깁니다.
   if (!result.ok && "closeBlocked" in result) {
-    return { ok: false, closeBlocked: true, error: result.error.message.trim() };
+    return { ok: false, closeBlocked: result.closeBlocked, error: result.error.message.trim() };
   }
   return finish(
     cwd,

@@ -1,0 +1,23 @@
+/**
+ * bd가 이슈 닫기를 거절한 종류입니다. 셋 모두 force로 다시 요청하면 닫힙니다.
+ * - `openChildrenOrBlockers`: 열린 하위 이슈나 닫히지 않은 선행 이슈가 있습니다.
+ * - `otherAssignee`: 이슈의 담당자가 bd를 실행한 actor와 다릅니다.
+ * - `other`: gate 조건처럼 따로 구분하지 않는 거절입니다.
+ */
+export type CloseRefusal = "openChildrenOrBlockers" | "otherAssignee" | "other";
+
+// bd 1.4.0의 거절 원문입니다. 모두 "cannot close"로 시작하고, 이 밖의 거절(pinned 등)은 이 말로 시작하지 않습니다.
+const CLOSE_REFUSED = /cannot close/i;
+const REFUSAL_PATTERNS: [CloseRefusal, RegExp][] = [
+  // cannot close <id>: assignee is "<담당자>", actor is "<actor>"; reclaim or use --force to override
+  ["otherAssignee", /: assignee is ".*", actor is "/],
+  // cannot close blocked issue: <id> is blocked by [<id> ...]
+  // cannot close <id>: <n> open child issue(s); close children first or use --force to override
+  ["openChildrenOrBlockers", /cannot close blocked issue|open child issue/i],
+];
+
+/** bd가 남긴 close 실패 이유가 force로 넘길 수 있는 닫기 거절이면 그 종류를, 아니면 null을 돌려줍니다. */
+export function closeRefusalOf(message: string): CloseRefusal | null {
+  if (!CLOSE_REFUSED.test(message)) return null;
+  return REFUSAL_PATTERNS.find(([, pattern]) => pattern.test(message))?.[0] ?? "other";
+}

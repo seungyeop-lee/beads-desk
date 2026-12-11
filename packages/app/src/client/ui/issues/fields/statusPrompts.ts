@@ -12,8 +12,8 @@ const LISTED_UNBLOCKED = 3;
 export const statusPrompts: StatusPrompts = {
   askReason: askCloseReason,
   askDeferral,
-  confirmForce: (reason) =>
-    window.confirm(documentMessages().issueDetail.confirmForceClose(reason)),
+  confirmForce: (refusal, reason) =>
+    window.confirm(documentMessages().issueDetail.confirmForceClose[refusal](reason)),
   announceUnblocked: (issues) => {
     const messages = documentMessages().closeIssue;
     const lines = issues.slice(0, LISTED_UNBLOCKED).map(({ id, title }) => `${id} ${title}`);

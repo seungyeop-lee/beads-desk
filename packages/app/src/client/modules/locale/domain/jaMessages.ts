@@ -243,8 +243,13 @@ export const jaMessages: Messages = {
     delete: "イシューを削除",
     confirmDelete: (id) => `イシュー ${id} を削除しますか?元に戻せません。`,
     confirmRemoveDependency: (id) => `イシュー ${id} との依存関係を削除しますか?`,
-    confirmForceClose: (reason) =>
-      `オープンの子イシューか未クローズの先行イシューがあるため、bd がクローズを拒否しました。\n\n${reason}\n\nそれでもクローズしますか?`,
+    confirmForceClose: {
+      openChildrenOrBlockers: (reason) =>
+        `オープンの子イシューか未クローズの先行イシューがあるため、bd がクローズを拒否しました。\n\n${reason}\n\nそれでもクローズしますか?`,
+      otherAssignee: (reason) =>
+        `このイシューはほかの担当者が受け持っているため、bd がクローズを拒否しました。\n\n${reason}\n\nそれでもクローズしますか?`,
+      other: (reason) => `bd がクローズを拒否しました。\n\n${reason}\n\nそれでもクローズしますか?`,
+    },
     sidePanel: (id) => `イシュー ${id} のサイドパネル`,
     openInMain: "このイシューに移動",
     closeSidePanel: "サイドパネルを閉じる",

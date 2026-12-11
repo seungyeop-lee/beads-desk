@@ -41,7 +41,11 @@ const writes: IssueWrites = {
   dismissError: vi.fn<() => void>(),
   run: (write) => write("demo"),
 };
-const blocked: CloseIssueResult = { ok: false, closeBlocked: true, error: "cannot close\nmore" };
+const blocked: CloseIssueResult = {
+  ok: false,
+  closeBlocked: "otherAssignee",
+  error: "cannot close\nmore",
+};
 let prompts: StatusPrompts;
 
 beforeEach(() => {
@@ -106,14 +110,14 @@ test("사유 입력을 취소하면 닫지 않고 실패로 돌려준다", async
   expect(changed).toBe(false);
 });
 
-test("닫기가 거부되면 첫 줄 사유로 확인을 받고, 확인하면 입력한 사유로 강제로 닫는다", async () => {
+test("닫기가 거부되면 거부 종류와 첫 줄 사유로 확인을 받고, 확인하면 입력한 사유로 강제로 닫는다", async () => {
   vi.mocked(closeIssueAction)
     .mockResolvedValueOnce(blocked)
     .mockResolvedValueOnce({ ok: true, data: [] });
 
   const changed = await issueEdits(writes, "demo-1").changeStatus("closed", prompts);
 
-  expect(prompts.confirmForce).toHaveBeenCalledWith("cannot close");
+  expect(prompts.confirmForce).toHaveBeenCalledWith("otherAssignee", "cannot close");
   expect(writes.dismissError).toHaveBeenCalledOnce();
   expect(vi.mocked(closeIssueAction).mock.calls).toEqual([
     ["demo", "demo-1", "끝냄", false],

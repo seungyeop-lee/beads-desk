@@ -1,4 +1,5 @@
 import { isRecord, showRecordOf } from "./bdJson";
+import { closeRefusalOf, type CloseRefusal } from "./closeRefusal";
 import {
   awaitsHumanDecision,
   isOpenHumanGate,
@@ -181,10 +182,8 @@ export async function claimIssue(cwd: string, issueId: string): Promise<BdOutcom
 export type CloseOutcome =
   /** 이 이슈를 닫아 막힘이 풀린 이슈입니다. */
   | BdOutcome<Issue[]>
-  /** 열린 하위 이슈나 닫히지 않은 선행 이슈가 있어 bd가 닫기를 거부했습니다. force로 다시 요청할 수 있습니다. */
-  | { ok: false; closeBlocked: true; error: BdCommandError };
-
-const CLOSE_BLOCKED = /cannot close/i;
+  /** bd가 closeBlocked의 이유로 닫기를 거부했습니다. force로 다시 요청할 수 있습니다. */
+  | { ok: false; closeBlocked: CloseRefusal; error: BdCommandError };
 
 /** 사유가 비어 있으면 bd 기본 사유(`Closed`)를 남깁니다. */
 export async function closeIssue(
@@ -202,8 +201,9 @@ export async function closeIssue(
   const result = await runBdJson(cwd, [...args, "--", id.value], { write: true });
   if (!result.ok) {
     const { error } = result;
-    return "message" in error && CLOSE_BLOCKED.test(error.message)
-      ? { ok: false, closeBlocked: true, error }
+    const refusal = "message" in error ? closeRefusalOf(error.message) : null;
+    return refusal
+      ? { ok: false, closeBlocked: refusal, error }
       : withErrorMessage(result, withoutCloseFailureSummary);
   }
   // 막힘이 풀린 이슈가 없으면 bd는 {closed, unblocked} 대신 닫은 이슈 배열만 출력합니다.

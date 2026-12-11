@@ -129,6 +129,21 @@ test("pinned 이슈를 닫으면 bd가 덧붙인 JSON 실패 요약 없이 거�
   expect(value(await showIssue(cwd, id)).status).toBe("pinned");
 });
 
+test("다른 담당자의 이슈와 선행 이슈가 열린 이슈를 닫으면 bd의 거부 사유에 맞는 종류로 거절을 돌려준다", async () => {
+  const assigned = value(await createIssue(cwd, { title: "남이 맡은 작업" }));
+  await run("bd", "update", assigned, "--assignee", "someone-else");
+  const blocker = value(await createIssue(cwd, { title: "먼저 할 작업" }));
+  const blocked = value(await createIssue(cwd, { title: "나중에 할 작업" }));
+  value(await addDependency(cwd, blocked, blocker, "blocks"));
+
+  expect(await closeIssue(cwd, assigned, { reason: "" })).toMatchObject({
+    closeBlocked: "otherAssignee",
+  });
+  expect(await closeIssue(cwd, blocked, { reason: "" })).toMatchObject({
+    closeBlocked: "openChildrenOrBlockers",
+  });
+});
+
 test("순환 의존을 맺으면 bd의 거부 사유를 돌려준다", async () => {
   const first = value(await createIssue(cwd, { title: "순환 첫 작업" }));
   const second = value(await createIssue(cwd, { title: "순환 둘째 작업" }));

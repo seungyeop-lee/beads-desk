@@ -238,8 +238,13 @@ export const enMessages: Messages = {
     delete: "Delete issue",
     confirmDelete: (id) => `Delete issue ${id}? This cannot be undone.`,
     confirmRemoveDependency: (id) => `Remove the dependency between this issue and ${id}?`,
-    confirmForceClose: (reason) =>
-      `bd refused to close this issue because it has open children or open blockers.\n\n${reason}\n\nClose it anyway?`,
+    confirmForceClose: {
+      openChildrenOrBlockers: (reason) =>
+        `bd refused to close this issue because it has open children or open blockers.\n\n${reason}\n\nClose it anyway?`,
+      otherAssignee: (reason) =>
+        `bd refused to close this issue because it is assigned to someone else.\n\n${reason}\n\nClose it anyway?`,
+      other: (reason) => `bd refused to close this issue.\n\n${reason}\n\nClose it anyway?`,
+    },
     sidePanel: (id) => `Side panel for issue ${id}`,
     openInMain: "Open this issue",
     closeSidePanel: "Close side panel",

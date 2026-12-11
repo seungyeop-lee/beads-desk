@@ -1,8 +1,13 @@
-import type { DeferPeriod, IssueFieldChanges, Replacement } from "@beads-desk/bd/types";
+import type {
+  CloseRefusal,
+  DeferPeriod,
+  IssueFieldChanges,
+  Replacement,
+} from "@beads-desk/bd/types";
 import type { ApiFailure, ApiResponse } from "./apiResponse";
 import type { EveryOrder } from "@/shared/domain/everyOrder";
 
-export type { DeferPeriod, DeferUntil, Replacement } from "@beads-desk/bd/types";
+export type { CloseRefusal, DeferPeriod, DeferUntil, Replacement } from "@beads-desk/bd/types";
 
 /** 상세 화면에서 바꿀 수 있는 필드입니다. 빈 문자열은 그 필드를 비웁니다. 제목은 비울 수 없습니다. */
 export type IssueChanges = IssueFieldChanges;
@@ -27,8 +32,8 @@ export type UnblockedIssue = { id: string; title: string };
 
 export type CloseIssueResult =
   | ApiResponse<UnblockedIssue[]>
-  /** 열린 하위 이슈나 닫히지 않은 선행 이슈가 있어 닫지 못했습니다. force로 다시 요청하면 닫습니다. */
-  | (ApiFailure & { closeBlocked: true });
+  /** bd가 closeBlocked의 이유로 닫기를 거부했습니다. force로 다시 요청하면 닫습니다. */
+  | (ApiFailure & { closeBlocked: CloseRefusal });
 
 /** 화면에서 맺을 수 있는 bd 의존 유형입니다. */
 export const LINKABLE_DEPENDENCY_TYPES = ["blocks", "parent-child", "related"] as const;
