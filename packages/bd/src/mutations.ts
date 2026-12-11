@@ -175,8 +175,8 @@ export async function claimIssue(cwd: string, issueId: string): Promise<BdOutcom
   if (result.ok) return result;
   // migration 거절은 여러 줄 전체가 할 일을 알려 주는 원문이라 그대로 둡니다.
   if ("message" in result.error && result.error.schemaMigration) return result;
-  // 그 밖의 거부는 bd가 사유를 첫 줄에 쓰고, 실패한 이슈 수와 같은 사유를 다시 덧붙입니다.
-  return withErrorMessage(result, (message) => message.split("\n")[0]);
+  // 그 밖의 거부는 bd가 사유를 한 줄로 쓰고, 실패한 이슈 수와 같은 사유를 다시 덧붙입니다.
+  return withErrorMessage(result, refusalReason);
 }
 
 export type CloseOutcome =
@@ -202,9 +202,8 @@ export async function closeIssue(
   if (!result.ok) {
     const { error } = result;
     const refusal = "message" in error ? closeRefusalOf(error.message) : null;
-    return refusal
-      ? { ok: false, closeBlocked: refusal, error }
-      : withErrorMessage(result, withoutCloseFailureSummary);
+    const shown = withErrorMessage(result, refusal ? refusalReason : withoutCloseFailureSummary);
+    return refusal ? { ...shown, closeBlocked: refusal } : shown;
   }
   // 막힘이 풀린 이슈가 없으면 bd는 {closed, unblocked} 대신 닫은 이슈 배열만 출력합니다.
   return {
@@ -351,6 +350,15 @@ function withoutCloseFailureSummary(message: string): string {
   return kept.length === lines.length ? message : kept.join("\n").trimEnd();
 }
 
+const PERMISSION_WARNING = /^Warning: .* has permissions \d+ \(recommended: \d+\)\. Run: chmod /;
+
+/**
+ * 화면이 한 줄로 보여 주는 bd의 거부 사유입니다. bd는 사유를 첫 줄에 쓰지만 `.beads` 권한이 0700이 아니면
+ * 그 앞에 권한 경고를 쓰고, claim과 close는 뒤에 같은 실패를 다시 덧붙입니다. 경고는 거절한 이유가 아니라 뺍니다.
+ */
+function refusalReason(message: string): string {
+  return message.split("\n").find((line) => !PERMISSION_WARNING.test(line)) ?? "";
+}
 function isCloseFailureSummary(line: string): boolean {
   try {
     const output: unknown = JSON.parse(line);

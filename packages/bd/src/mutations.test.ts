@@ -22,6 +22,9 @@ const fakeBd = fakeBdWorkspace("beads-desk-mutations-");
 const { useFakeBd } = fakeBd;
 
 const succeeded = { ok: true, value: null };
+// bd 1.4.0은 .beads에 0077 비트가 있으면 명령마다 stderr 앞에 권한 경고를 씁니다.
+const PERMISSION_WARNING =
+  "Warning: /repo/.beads has permissions 0755 (recommended: 0700). Run: chmod 700 /repo/.beads";
 
 describe("createIssue", () => {
   test("입력한 값으로 이슈를 만들고 새 id를 돌려준다", async () => {
@@ -228,6 +231,20 @@ describe("claimIssue", () => {
     });
   });
 
+  test("권한 경고 뒤에 거부 사유를 쓰면 경고를 빼고 사유를 돌려준다", async () => {
+    await useFakeBd({
+      "update --claim -- demo-1": {
+        stderr: `${PERMISSION_WARNING}\n${PERMISSION_WARNING}\nError updating demo-1: issue already claimed by other\nError: 1 of 1 issues failed to update\n  demo-1: updating issue: issue already claimed by other`,
+        code: 1,
+      },
+    });
+
+    expect(await claimIssue(fakeBd.workDir, "demo-1")).toEqual({
+      ok: false,
+      error: { message: "Error updating demo-1: issue already claimed by other", exitCode: 1 },
+    });
+  });
+
   test("bd가 여러 줄로 schema migration을 요구하며 거부하면 원문 전체를 migration 거절로 돌려준다", async () => {
     // bd 1.4.0이 schema v66 DB에서 bd update --claim을 거절하며 남긴 원문입니다.
     const refusal = `This database is at schema v66; this bd release uses schema v74.
@@ -294,7 +311,28 @@ describe("closeIssue", () => {
     expect(result).toEqual({
       ok: false,
       closeBlocked: "openChildrenOrBlockers",
-      error: { message: "cannot close demo-1: 1 open child issue(s)\n", exitCode: 1 },
+      error: { message: "cannot close demo-1: 1 open child issue(s)", exitCode: 1 },
+    });
+  });
+
+  test("권한 경고 뒤에 거부 사유를 쓰면 경고와 실패 요약을 빼고 사유를 돌려준다", async () => {
+    await useFakeBd({
+      "close --json --suggest-next -- demo-1": {
+        stderr: `${PERMISSION_WARNING}\n${PERMISSION_WARNING}\ncannot close blocked issue: demo-1 is blocked by [demo-2] (use --force to override)\n{"error":"1 of 1 issues failed to close","failed":[{"id":"demo-1","error":"cannot close blocked issue: demo-1 is blocked by [demo-2]"}],"schema_version":1}`,
+        code: 1,
+      },
+    });
+
+    const result = await closeIssue(fakeBd.workDir, "demo-1", { reason: "" });
+
+    expect(result).toEqual({
+      ok: false,
+      closeBlocked: "openChildrenOrBlockers",
+      error: {
+        message:
+          "cannot close blocked issue: demo-1 is blocked by [demo-2] (use --force to override)",
+        exitCode: 1,
+      },
     });
   });
 

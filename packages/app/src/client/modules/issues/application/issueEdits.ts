@@ -55,7 +55,7 @@ export type CloseAsReplacedPrompts = {
 export function issueEdits(writes: IssueWrites, issueId: string) {
   /**
    * bd가 force로 넘길 수 있는 이유로 닫기를 거부하면,
-   * 거부 종류와 bd가 알려 준 첫 줄 사유로 confirmForce에 묻고 확인하면 같은 닫는 사유로 강제로 닫습니다.
+   * 거부 종류와 bd가 알려 준 사유로 confirmForce에 묻고 확인하면 같은 닫는 사유로 강제로 닫습니다.
    */
   const close = async (prompts: StatusPrompts) => {
     const reason = await prompts.askReason(issueId);
@@ -65,7 +65,7 @@ export function issueEdits(writes: IssueWrites, issueId: string) {
     );
     if (!result.ok && "closeBlocked" in result) {
       writes.dismissError();
-      if (!prompts.confirmForce(result.closeBlocked, result.error.split("\n")[0])) return false;
+      if (!prompts.confirmForce(result.closeBlocked, result.error)) return false;
       result = await writes.run((workspace) => closeIssueAction(workspace, issueId, reason, true));
     }
     if (result.ok && result.data.length > 0) prompts.announceUnblocked(result.data);
