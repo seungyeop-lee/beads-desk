@@ -216,10 +216,17 @@ function signalExitCode(signal: NodeJS.Signals | null): number {
 }
 
 /** 호출한 쪽이 cwd로 정한 workspace 대신 다른 DB를 bd가 열게 하는 변수입니다. bd는 `BEADS_DIR`가 있으면 cwd의 `.beads`를 쓰지 않습니다. */
-const DB_LOCATION_ENV = ["BEADS_DIR", "BEADS_DB", "BD_DB"];
+const DB_LOCATION_ENV = new Set(["BEADS_DIR", "BEADS_DB", "BD_DB"]);
+
+/**
+ * bd에 schema migration 동의를 미리 주는 변수입니다. bd 1.4.0은 어떤 명령에서든 이 값이 있으면 이전 schema의 DB를 묻지 않고 migration하고,
+ * `BD_ALLOW_REMOTE_MIGRATE`는 shared server와 remote-migrate gate까지 통과시킵니다.
+ * migration은 되돌릴 수 없으므로, 사용자가 셸에 둔 동의 때문에 화면 조회 한 번으로 workspace DB가 migration되지 않게 지웁니다.
+ */
+const MIGRATION_CONSENT_ENV = new Set(["BD_ALLOW_MIGRATE", "BD_ALLOW_REMOTE_MIGRATE"]);
 
 // bd는 설정 key마다 `BD_<KEY>` 환경 변수를 읽으므로, 사용자가 셸에 export한 bd 설정이 서버를 거쳐 bd까지 전달됩니다.
-// 그중 adapter가 해석하는 출력 형태를 바꾸는 값은 고정하고, 다른 DB를 가리키는 값은 지웁니다.
+// 그중 adapter가 해석하는 출력 형태를 바꾸는 값은 고정하고, 다른 DB를 가리키는 값과 migration 동의는 지웁니다.
 // `BD_READONLY`, `BEADS_ACTOR`, Dolt 서버 접속 정보처럼 사용자가 의도해서 둔 설정은 그대로 넘깁니다.
 function bdEnv(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
@@ -230,7 +237,11 @@ function bdEnv(): NodeJS.ProcessEnv {
     // 지우지 않고 false로 두어야 workspace의 config.yaml에서 켠 값까지 덮어씁니다. 명령에 준 `--json`은 이 값보다 우선합니다.
     BD_JSON: "false",
   };
-  for (const key of DB_LOCATION_ENV) delete env[key];
+  // Windows는 환경 변수 이름의 대소문자를 구분하지 않아 `Beads_Dir`나 `Bd_Allow_Migrate`도 bd에 같은 값으로 전달되므로, 이름은 대문자로 바꿔 비교합니다.
+  for (const key of Object.keys(env)) {
+    const name = key.toUpperCase();
+    if (DB_LOCATION_ENV.has(name) || MIGRATION_CONSENT_ENV.has(name)) delete env[key];
+  }
   return env;
 }
 
