@@ -71,8 +71,9 @@ function redirectTarget(dir) {
  */
 function gitRepository(dir, realpath) {
   // git hook 안에서 실행하면 GIT_DIR 등이 다른 저장소를 가리키므로, dir만으로 저장소를 찾게 GIT_ 환경 변수를 뺍니다.
+  // Git for Windows는 환경 변수 이름을 대소문자와 관계없이 읽어 `Git_Dir`도 GIT_DIR로 쓰므로, 이름은 대문자로 바꿔 비교합니다.
   const env = { ...process.env };
-  for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+  for (const key of Object.keys(env)) if (key.toUpperCase().startsWith("GIT_")) delete env[key];
   const result = spawnSync(
     "git",
     ["rev-parse", "--path-format=absolute", "--show-toplevel", "--git-common-dir"],

@@ -1,10 +1,27 @@
 import { spawnSync } from "node:child_process";
+import type * as ChildProcess from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { findWorkspaceRoot } from "./workspaceRoot.js";
+
+// Git for Windows는 환경 변수 이름을 대소문자와 관계없이 읽어 `Git_Dir`도 GIT_DIR로 씁니다.
+// 이 플랫폼의 git은 그렇게 읽지 않으므로, git에 넘기는 환경의 GIT_ 이름을 대문자로 바꿔 그 동작을 흉내 냅니다.
+vi.mock("node:child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof ChildProcess>();
+  const spawnSync = (command: string, args: string[], options: ChildProcess.SpawnSyncOptions) => {
+    if (command !== "git" || !options.env) return actual.spawnSync(command, args, options);
+    const env: NodeJS.ProcessEnv = {};
+    for (const [key, value] of Object.entries(options.env)) {
+      const name = key.toUpperCase().startsWith("GIT_") ? key.toUpperCase() : key;
+      env[name] ??= value;
+    }
+    return actual.spawnSync(command, args, { ...options, env });
+  };
+  return { ...actual, spawnSync };
+});
 
 let root: string;
 
@@ -13,6 +30,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   await rm(root, { recursive: true, force: true });
 });
 
@@ -53,3 +71,23 @@ test("Windows에서는 대소문자만 다른 경로로 찾아도 .beads가 없�
 
   expect(findWorkspaceRoot(join(root, "project", "inner"), "win32")).toBeNull();
 });
+
+test.each([
+  ["Git_Dir", "다른 저장소의 git 디렉터리", join("other", ".git")],
+  ["Git_Work_Tree", "저장소 안의 하위 디렉터리", join("project", "nested")],
+])(
+  "이름의 대소문자를 섞은 %s가 %s를 가리켜도 실행한 디렉터리로 workspace를 찾는다",
+  async (name, _description, target) => {
+    const project = join(root, "project");
+    await workspace(project);
+    const nested = join(project, "nested");
+    await mkdir(nested);
+    gitInit(project);
+    const other = join(root, "other");
+    await mkdir(other);
+    gitInit(other);
+    vi.stubEnv(name, join(root, target));
+
+    expect(findWorkspaceRoot(nested)).toBe(project);
+  },
+);
