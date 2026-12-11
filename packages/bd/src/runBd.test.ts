@@ -261,6 +261,51 @@ describe("runBdChecked", () => {
     });
   });
 
+  test("bd가 이전 schema의 DB라서 migration을 요구하며 실패하면 두 schema 버전을 오류에 함께 담는다", async () => {
+    const refusal =
+      "Error: failed to open database: schema version mismatch: database is at v66, binary expects v74; bd does not migrate a database without explicit consent — run `bd migrate schema` in that workspace to migrate, keep using a bd release that matches schema v66, or set BD_IGNORE_SCHEMA_SKEW=1 to open it anyway (queries that need what the pending migrations add still fail)";
+    await useFakeBd(`cat >&2 <<'REFUSAL'\n${refusal}\nREFUSAL\nexit 1`);
+
+    const result = await runBdChecked(fakeBd.workDir, ["list", "--json"]);
+
+    expect(result).toStrictEqual({
+      ok: false,
+      error: {
+        message: `${refusal}\n`,
+        exitCode: 1,
+        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+      },
+    });
+  });
+
+  test("--json 명령이 migration 동의를 요구하며 JSON으로 실패하면 error 필드만 원문으로 남긴다", async () => {
+    const refusal = await fakeBd.fixture("migrate-consent-error.json");
+    await useFakeBd(`cat >&2 <<'REFUSAL'\n${refusal}REFUSAL\nexit 1`);
+
+    const result = await runBdChecked(fakeBd.workDir, ["list", "--json"]);
+
+    expect(result).toStrictEqual({
+      ok: false,
+      error: {
+        message:
+          "database schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent",
+        exitCode: 1,
+        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+      },
+    });
+  });
+
+  test.each([
+    "Error: issue not found: bd-1",
+    "schema version mismatch: database is at v80, binary knows up to v74 (6 migrations ahead)",
+  ])("migration으로 풀리지 않는 실패 %j에는 schema 버전을 담지 않는다", async (stderr) => {
+    await useFakeBd(`echo '${stderr}' >&2\nexit 1`);
+
+    const result = await runBdChecked(fakeBd.workDir, ["list", "--json"]);
+
+    expect(result).toStrictEqual({ ok: false, error: { message: `${stderr}\n`, exitCode: 1 } });
+  });
+
   test("실패 이유를 어디서도 찾지 못하면 종료 코드를 알린다", async () => {
     await useFakeBd("echo not-json\nexit 2");
 

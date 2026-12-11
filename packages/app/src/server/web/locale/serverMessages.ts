@@ -1,4 +1,4 @@
-import type { BdError, BdErrorKind } from "@beads-desk/bd";
+import type { BdError, BdErrorKind, PendingSchemaMigration } from "@beads-desk/bd";
 import type { Locale } from "@/shared/contract/locale";
 import { requestLocale } from "./requestLocale";
 
@@ -17,6 +17,11 @@ type ServerMessages = {
   crossSiteForbidden: string;
   unknownWorkspace: (root: string) => string;
   beadsWorkspaceNotFound: (path: string) => string;
+  /**
+   * bd가 이전 schema의 DB를 열지 않을 때 할 일입니다. migration은 되돌릴 수 없으므로, 이전 bd로도 DB를 열어야 하면 지금 schema를 유지하는 선택도 함께 알립니다.
+   * JSON 거절에서는 이 선택이 화면에 붙이지 않는 필드에만 있습니다. bd가 원문에서 함께 권하는 BD_IGNORE_SCHEMA_SKEW로는 이 상황이 풀리지 않으므로 적지 않습니다.
+   */
+  schemaMigrationRequired: (migration: PendingSchemaMigration) => string;
   bdErrors: Record<BdErrorKind, string>;
 };
 
@@ -35,6 +40,8 @@ const ko: ServerMessages = {
   unknownWorkspace: (root) =>
     `등록되지 않은 workspace입니다: ${root}. 그 디렉터리에서 bd-desk start를 실행해 등록해 주세요.`,
   beadsWorkspaceNotFound: (path) => `beads workspace를 찾지 못했습니다: ${path}`,
+  schemaMigrationRequired: ({ databaseVersion, bdVersion }) =>
+    `이 workspace의 DB schema(v${databaseVersion})가 설치된 bd의 schema(v${bdVersion})보다 이전이라서 bd가 DB를 열지 않습니다. migration은 되돌릴 수 없으니 먼저 DB를 백업한 뒤, 터미널에서 workspace 디렉터리로 이동해 bd migrate schema를 실행해 주세요. 이전 bd로도 이 DB를 열어야 한다면 migration하지 말고 schema v${databaseVersion}에 맞는 bd를 계속 써 주세요.`,
   bdErrors: {
     emptyTitle: "제목이 비어 있습니다.",
     noChanges: "바꿀 내용이 없습니다.",
@@ -69,6 +76,8 @@ const en: ServerMessages = {
   unknownWorkspace: (root) =>
     `This workspace is not registered: ${root}. Run bd-desk start in that directory to register it.`,
   beadsWorkspaceNotFound: (path) => `No beads workspace found: ${path}`,
+  schemaMigrationRequired: ({ databaseVersion, bdVersion }) =>
+    `This workspace's DB is at schema v${databaseVersion}, so the installed bd (schema v${bdVersion}) will not open it. Migration cannot be undone, so back up the DB first, then go to the workspace directory in a terminal and run bd migrate schema. If an older bd still has to open this DB, do not migrate; keep using a bd release that matches schema v${databaseVersion}.`,
   bdErrors: {
     emptyTitle: "The title is empty.",
     noChanges: "There is nothing to change.",
@@ -103,6 +112,8 @@ const ja: ServerMessages = {
   unknownWorkspace: (root) =>
     `登録されていない workspace です: ${root}。そのディレクトリで bd-desk start を実行して登録してください。`,
   beadsWorkspaceNotFound: (path) => `beads workspace が見つかりませんでした: ${path}`,
+  schemaMigrationRequired: ({ databaseVersion, bdVersion }) =>
+    `この workspace の DB は schema v${databaseVersion} のため、インストールされている bd (schema v${bdVersion}) は開きません。migration は元に戻せないため、先に DB をバックアップしてから、ターミナルで workspace ディレクトリに移動して bd migrate schema を実行してください。以前の bd でもこの DB を開く必要がある場合は、migration せずに schema v${databaseVersion} に合う bd を使い続けてください。`,
   bdErrors: {
     emptyTitle: "タイトルが空です。",
     noChanges: "変更する内容がありません。",
@@ -129,7 +140,13 @@ export async function serverMessages(): Promise<ServerMessages> {
   return MESSAGES[await requestLocale()];
 }
 
-/** bd 실행 결과의 오류를 화면에 보낼 문구로 바꿉니다. bd가 남긴 실패 이유는 앞뒤 공백만 덜고, adapter가 판단한 오류는 요청 언어의 문구로 바꿉니다. */
+/**
+ * bd 실행 결과의 오류를 화면에 보낼 문구로 바꿉니다. bd가 남긴 실패 이유는 앞뒤 공백만 덜고, adapter가 판단한 오류는 요청 언어의 문구로 바꿉니다.
+ * bd가 DB schema migration을 요구하며 실패했으면 요청 언어의 안내 뒤에 bd 원문을 붙입니다. 거절이 JSON으로 왔으면 `@beads-desk/bd`가 원문을 그 error 필드로 줄여 둡니다.
+ */
 export async function bdErrorMessage(error: BdError): Promise<string> {
-  return "message" in error ? error.message.trim() : (await serverMessages()).bdErrors[error.kind];
+  if (!("message" in error)) return (await serverMessages()).bdErrors[error.kind];
+  const message = error.message.trim();
+  if (!error.schemaMigration) return message;
+  return `${(await serverMessages()).schemaMigrationRequired(error.schemaMigration)} (bd: ${message})`;
 }

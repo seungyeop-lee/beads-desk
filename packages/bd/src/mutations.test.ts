@@ -227,6 +227,29 @@ describe("claimIssue", () => {
       error: { message: "Error updating demo-1: issue already claimed by other", exitCode: 1 },
     });
   });
+
+  test("bd가 여러 줄로 schema migration을 요구하며 거부하면 원문 전체를 migration 거절로 돌려준다", async () => {
+    // bd 1.4.0이 schema v66 DB에서 bd update --claim을 거절하며 남긴 원문입니다.
+    const refusal = `This database is at schema v66; this bd release uses schema v74.
+bd no longer upgrades a database automatically (see the release notes).
+
+  To upgrade this database (one-way; older bd releases cannot read it):
+      bd migrate schema
+
+  To keep the current schema, keep using the bd release that created it.
+
+  Scripted/CI consent: BD_ALLOW_MIGRATE=1 bd <command>`;
+    await useFakeBd({ "update --claim -- demo-1": { stderr: refusal, code: 1 } });
+
+    expect(await claimIssue(fakeBd.workDir, "demo-1")).toEqual({
+      ok: false,
+      error: {
+        message: `${refusal}\n`,
+        exitCode: 1,
+        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+      },
+    });
+  });
 });
 
 describe("closeIssue", () => {

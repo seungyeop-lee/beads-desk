@@ -171,8 +171,11 @@ export function deferIssue(
  */
 export async function claimIssue(cwd: string, issueId: string): Promise<BdOutcome<null>> {
   const result = await write(cwd, ["update", "--claim"], [issueId]);
-  // bd는 거부 사유를 첫 줄에 쓰고, 실패한 이슈 수와 같은 사유를 다시 덧붙입니다.
-  return result.ok ? result : withErrorMessage(result, (message) => message.split("\n")[0]);
+  if (result.ok) return result;
+  // migration 거절은 여러 줄 전체가 할 일을 알려 주는 원문이라 그대로 둡니다.
+  if ("message" in result.error && result.error.schemaMigration) return result;
+  // 그 밖의 거부는 bd가 사유를 첫 줄에 쓰고, 실패한 이슈 수와 같은 사유를 다시 덧붙입니다.
+  return withErrorMessage(result, (message) => message.split("\n")[0]);
 }
 
 export type CloseOutcome =

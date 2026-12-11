@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { constants } from "node:os";
 import { bdBin } from "./bdBin";
 import { isRecord } from "./bdJson";
+import { pendingSchemaMigration, type PendingSchemaMigration } from "./schemaMigration";
 
 export type BdResult = {
   code: number;
@@ -18,8 +19,16 @@ export type RunBdOptions = {
   watch?: boolean;
 };
 
-/** bd가 실패하며 남긴 이유나 bd를 실행하지 못한 이유입니다. 번역하지 않은 원문을 담습니다. */
-export type BdCommandError = { message: string; exitCode: number };
+/**
+ * bd가 실패하며 남긴 이유나 bd를 실행하지 못한 이유입니다. 번역하지 않은 원문을 담습니다.
+ * bd가 이전 schema의 DB라서 `bd migrate schema`를 요구하며 실패했으면 schemaMigration에 두 schema 버전을 담습니다.
+ * 이 거절이 JSON으로 왔으면 message에는 원문 전체 대신 그 JSON의 error 필드만 담습니다.
+ */
+export type BdCommandError = {
+  message: string;
+  exitCode: number;
+  schemaMigration?: PendingSchemaMigration;
+};
 
 /**
  * adapter가 입력이나 bd 출력을 보고 판단한 오류입니다. 문구를 담지 않으므로, 사람에게 보일 문구는 쓰는 쪽이 kind로 골라 그 언어로 씁니다.
@@ -260,7 +269,13 @@ export function commandError(result: BdResult): BdCommandError {
   const message =
     (result.stderr.trim() ? result.stderr : jsonError(result.stdout)) ??
     `bd exited with code ${result.code}.`;
-  return { message, exitCode: result.code };
+  // --json 명령은 migration 거절을 stderr에 JSON으로 씁니다. 사람에게 보일 거절 이유는 error 필드에 있고,
+  // 나머지 필드는 에이전트에게 쓴 지시라서 화면에 보이지 않게 error 필드만 남깁니다.
+  const reason = jsonError(message) ?? message;
+  const schemaMigration = pendingSchemaMigration(reason);
+  return schemaMigration
+    ? { message: reason, exitCode: result.code, schemaMigration }
+    : { message, exitCode: result.code };
 }
 
 // bd create --json 같은 명령은 실패 이유를 stderr가 아니라 stdout의 {"error": ...}로 출력합니다.

@@ -56,4 +56,5 @@ export {
   updateIssueFields,
 } from "./mutations";
 export { bdBin } from "./bdBin";
+export { type PendingSchemaMigration } from "./schemaMigration";
 export { type BdError, type BdErrorKind, type BdOutcome } from "./runBd";
