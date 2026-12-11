@@ -60,7 +60,11 @@ export function fakeBdWorkspace(prefix: string): {
         Object.entries(responses).map(async ([args, response], index) => {
           const stdoutFile = join(currentDir, `stdout-${index}`);
           await writeFile(stdoutFile, response.stdout ?? "");
-          const stderr = response.stderr ? `echo "${response.stderr}" >&2; ` : "";
+          // stderr도 파일로 내보내야 bd가 남긴 JSON 줄의 따옴표를 셸이 해석하지 않습니다.
+          // bd처럼 줄바꿈으로 끝나도록 끝에 줄바꿈을 하나 붙입니다.
+          const stderrFile = join(currentDir, `stderr-${index}`);
+          if (response.stderr) await writeFile(stderrFile, `${response.stderr}\n`);
+          const stderr = response.stderr ? `cat "${stderrFile}" >&2; ` : "";
           return `  "--sandbox ${args}") cat "${stdoutFile}"; ${stderr}exit ${response.code ?? 0};;`;
         }),
       );

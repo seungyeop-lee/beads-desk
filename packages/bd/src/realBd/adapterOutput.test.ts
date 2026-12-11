@@ -113,6 +113,22 @@ test("다른 담당자의 이슈를 가져가면 bd의 거부 사유 첫 줄만 
   });
 });
 
+test("pinned 이슈를 닫으면 bd가 덧붙인 JSON 실패 요약 없이 거부 사유를 돌려주고, 이슈는 닫히지 않는다", async () => {
+  const id = value(await createIssue(cwd, { title: "고정한 작업" }));
+  await run("bd", "update", id, "--status=pinned");
+
+  const result = await closeIssue(cwd, id, { reason: "" });
+  expect(result).toMatchObject({
+    ok: false,
+    error: { message: expect.stringContaining("pinned") },
+  });
+  expect(result).not.toHaveProperty("closeBlocked");
+  expect(result).toMatchObject({
+    error: { message: expect.not.stringContaining("failed to close") },
+  });
+  expect(value(await showIssue(cwd, id)).status).toBe("pinned");
+});
+
 test("순환 의존을 맺으면 bd의 거부 사유를 돌려준다", async () => {
   const first = value(await createIssue(cwd, { title: "순환 첫 작업" }));
   const second = value(await createIssue(cwd, { title: "순환 둘째 작업" }));

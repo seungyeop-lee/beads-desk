@@ -204,7 +204,7 @@ export async function closeIssue(
     const { error } = result;
     return "message" in error && CLOSE_BLOCKED.test(error.message)
       ? { ok: false, closeBlocked: true, error }
-      : result;
+      : withErrorMessage(result, withoutCloseFailureSummary);
   }
   // 막힘이 풀린 이슈가 없으면 bd는 {closed, unblocked} 대신 닫은 이슈 배열만 출력합니다.
   return {
@@ -338,6 +338,26 @@ async function write(
     write: true,
   });
   return result.ok ? { ok: true, value: null } : result;
+}
+
+/**
+ * bd close --json은 거부 사유를 쓴 뒤 같은 실패를 `{"error":"1 of 1 issues failed to close","failed":[...]}` 한 줄로 다시 덧붙입니다.
+ * 이 줄만 지우고 나머지 줄은 남깁니다. 사유 앞에 bd 경고가 오거나 실패 원인 뒤에 할 일을 안내하는 줄이 이어질 수 있어서,
+ * 첫 줄만 남기면 사유나 안내를 잃습니다.
+ */
+function withoutCloseFailureSummary(message: string): string {
+  const lines = message.split("\n");
+  const kept = lines.filter((line) => !isCloseFailureSummary(line));
+  return kept.length === lines.length ? message : kept.join("\n").trimEnd();
+}
+
+function isCloseFailureSummary(line: string): boolean {
+  try {
+    const output: unknown = JSON.parse(line);
+    return isRecord(output) && Array.isArray(output.failed);
+  } catch {
+    return false;
+  }
 }
 
 /** bd가 남긴 오류 메시지만 고칩니다. bd가 거부 사유 뒤에 덧붙여 출력하는 문구를 정리할 때 씁니다. */

@@ -298,6 +298,44 @@ describe("closeIssue", () => {
     });
   });
 
+  test("pinned 이슈라 bd가 거부하면 뒤에 덧붙인 JSON 실패 요약만 빼고 앞의 경고와 거부 사유는 돌려준다", async () => {
+    // bd 1.4.0은 .beads 권한이 0755이면 거부 사유보다 먼저 권한 경고를 stderr에 씁니다.
+    const warning =
+      "Warning: /ws/.beads has permissions 0755 (recommended: 0700). Run: chmod 700 /ws/.beads";
+    const reason = "cannot modify pinned issue demo-1 (use --force to override)";
+    await useFakeBd({
+      "close --json --suggest-next -- demo-1": {
+        stderr: `${warning}\n${reason}\n{"error":"1 of 1 issues failed to close","failed":[{"id":"demo-1","error":"${reason}"}],"schema_version":1}`,
+        code: 1,
+      },
+    });
+
+    expect(await closeIssue(fakeBd.workDir, "demo-1", { reason: "" })).toEqual({
+      ok: false,
+      error: { message: `${warning}\n${reason}`, exitCode: 1 },
+    });
+  });
+
+  test("bd가 여러 줄로 schema migration을 요구하며 거부하면 원문 전체를 migration 거절로 돌려준다", async () => {
+    const refusal = `This database is at schema v66; this bd release uses schema v74.
+bd no longer upgrades a database automatically (see the release notes).
+
+  To upgrade this database (one-way; older bd releases cannot read it):
+      bd migrate schema`;
+    await useFakeBd({
+      "close --json --suggest-next -- demo-1": { stderr: refusal, code: 1 },
+    });
+
+    expect(await closeIssue(fakeBd.workDir, "demo-1", { reason: "" })).toEqual({
+      ok: false,
+      error: {
+        message: `${refusal}\n`,
+        exitCode: 1,
+        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+      },
+    });
+  });
+
   test("force를 주면 막는 이슈가 있어도 닫는다", async () => {
     await useFakeBd({
       "close --json --suggest-next --force --reason=강제 -- demo-1": { stdout: "[]" },
