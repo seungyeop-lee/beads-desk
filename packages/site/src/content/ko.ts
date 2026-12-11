@@ -256,7 +256,7 @@ export const koContent: SiteContent = {
       {
         label: "운영체제",
         detail:
-          "macOS, Linux, Windows를 지원합니다. bd 1.3.4 기준으로 macOS와 GitHub Actions windows-latest에서 테스트했습니다.",
+          "macOS, Linux, Windows를 지원합니다. bd 1.4.0으로 macOS에서 테스트했고, GitHub Actions windows-latest의 Windows CI는 npm으로 설치한 bd 1.4.0과 설치 스크립트로 설치한 최신 bd release를 검사하도록 설정되어 있습니다.",
       },
       {
         label: "Node.js",

@@ -260,7 +260,7 @@ export const enContent: SiteContent = {
       {
         label: "Operating system",
         detail:
-          "macOS, Linux, or Windows. Tested with bd 1.3.4 on macOS and GitHub Actions windows-latest.",
+          "macOS, Linux, or Windows. Tested with bd 1.4.0 on macOS. Windows CI on GitHub Actions windows-latest is set up to check bd 1.4.0 installed with npm and the latest bd release installed with the install script.",
       },
       {
         label: "Node.js",

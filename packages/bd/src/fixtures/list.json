@@ -78,6 +78,7 @@
     "dependency_count": 1,
     "dependent_count": 0,
     "comment_count": 1,
-    "parent": "demo-8g0"
+    "parent": "demo-8g0",
+    "comments_omitted": true
   }
 ]

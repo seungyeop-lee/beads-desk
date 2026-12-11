@@ -259,7 +259,7 @@ export const jaContent: SiteContent = {
       {
         label: "対応 OS",
         detail:
-          "macOS、Linux、Windows に対応しています。bd 1.3.4 を用いて macOS と GitHub Actions の windows-latest でテスト済みです。",
+          "macOS、Linux、Windows に対応しています。bd 1.4.0 を用いて macOS でテスト済みです。GitHub Actions windows-latest の Windows CI は、npm でインストールした bd 1.4.0 と、インストールスクリプトでインストールした最新 release の bd を検査するよう設定されています。",
       },
       {
         label: "Node.js",
