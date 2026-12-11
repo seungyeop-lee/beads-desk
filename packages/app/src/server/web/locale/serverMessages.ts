@@ -142,7 +142,7 @@ export async function serverMessages(): Promise<ServerMessages> {
 
 /**
  * bd 실행 결과의 오류를 화면에 보낼 문구로 바꿉니다. bd가 남긴 실패 이유는 앞뒤 공백만 덜고, adapter가 판단한 오류는 요청 언어의 문구로 바꿉니다.
- * bd가 DB schema migration을 요구하며 실패했으면 요청 언어의 안내 뒤에 bd 원문을 붙입니다. 거절이 JSON으로 왔으면 `@beads-desk/bd`가 원문을 그 error 필드로 줄여 둡니다.
+ * bd가 DB schema migration을 요구하며 실패했으면 요청 언어의 안내 뒤에 bd 원문을 붙입니다. 거절이 JSON으로 왔으면 `@beads-desk/bd`가 그 JSON을 error 필드로 줄여 둡니다.
  */
 export async function bdErrorMessage(error: BdError): Promise<string> {
   if (!("message" in error)) return (await serverMessages()).bdErrors[error.kind];

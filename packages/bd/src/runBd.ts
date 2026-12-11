@@ -21,8 +21,9 @@ export type RunBdOptions = {
 
 /**
  * bd가 실패하며 남긴 이유나 bd를 실행하지 못한 이유입니다. 번역하지 않은 원문을 담습니다.
+ * bd가 stderr와 stdout JSON의 error 필드에 함께 썼으면 stderr 뒤에 error 필드를 붙여 담습니다. 이때 첫 줄은 stderr의 경고나 대기 줄일 수 있습니다.
  * bd가 이전 schema의 DB라서 `bd migrate schema`를 요구하며 실패했으면 schemaMigration에 두 schema 버전을 담습니다.
- * 이 거절이 JSON으로 왔으면 message에는 원문 전체 대신 그 JSON의 error 필드만 담습니다.
+ * 이 거절이 JSON으로 왔으면 message에는 그 JSON 대신 error 필드를 담고, JSON 앞에 bd가 쓴 경고 줄은 남깁니다.
  */
 export type BdCommandError = {
   message: string;
@@ -60,20 +61,21 @@ export type BdOutcome<T> = { ok: true; value: T } | { ok: false; error: BdError 
 /** 실행 파일을 찾지 못했을 때 셸과 같은 종료 코드를 돌려줍니다. */
 const SPAWN_FAILURE_CODE = 127;
 const DOLT_UNREACHABLE = /Dolt server unreachable/i;
-/** 계속 실패하는 Dolt 서버를 요청마다 다시 시작하지 않도록 workspace별로 기다리는 시간입니다. */
+/** 계속 실패하는 Dolt 서버를 요청마다 다시 확인하고 시작하지 않도록 workspace별로 기다리는 시간입니다. */
 const DOLT_START_COOLDOWN_MS = 30_000;
 
 /**
  * bd를 실행합니다. 같은 process 안의 모든 호출은 한 번에 하나씩 실행되고, 기다리는 실행은 쓰기, 변경 감시 읽기, 나머지 읽기 순서로 실행됩니다.
  * 같은 cwd와 인자의 화면 조회가 아직 시작하지 않은 채 기다리고 있으면, bd를 다시 실행하지 않고 그 조회의 결과를 함께 받습니다.
- * server mode workspace의 Dolt 서버가 꺼져 있으면 `bd dolt start`로 켜고 한 번 다시 실행합니다.
+ * bd가 직접 띄우는 Dolt 서버에 연결하지 못했으면 `bd dolt start`로 켜고 한 번 다시 실행합니다.
+ * 자동 시작을 끄거나 외부에서 관리한다고 bd가 판정한 서버는 켜지 않고, 실패한 결과를 그대로 돌려줍니다.
  */
 export function runBd(args: string[], options: RunBdOptions): Promise<BdResult> {
   return serialized(args, options, async () => {
     const result = await spawnBd(args, options.cwd);
     if (
       result.code !== 0 &&
-      DOLT_UNREACHABLE.test(result.stderr) &&
+      DOLT_UNREACHABLE.test(failureReason(result) ?? "") &&
       (await startDoltServer(options.cwd))
     ) {
       return spawnBd(args, options.cwd);
@@ -164,8 +166,26 @@ async function startDoltServer(cwd: string): Promise<boolean> {
     return false;
   }
   lastDoltStartAt.set(cwd, now);
+  if (!(await bdStartsDoltServer(cwd))) return false;
   const result = await spawnBd(["dolt", "start"], cwd);
   return result.code === 0;
+}
+
+// `bd dolt start`는 자동 시작을 끈 workspace에서도 서버를 띄우고, 포트를 지정한 workspace에서는 그 포트에 bd 자신의 서버를 띄웁니다.
+// bd dolt status --json은 자동 시작을 끈 설정, 포트나 외부 host를 지정한 설정, shared server처럼 bd가 서버를 띄우지 않는 workspace에
+// "mode": "external"을 붙이므로, 이 판정을 그대로 따릅니다. 출력을 해석하지 못하면 서버를 띄우지 않습니다.
+// bd는 BEADS_TEST_MODE=1이면 자동 시작을 끄지만 dolt status에는 mode를 붙이지 않으므로, bd가 읽는 이 변수를 같은 조건으로 직접 봅니다.
+// 이 변수는 bdEnv가 그대로 넘겨 bd에도 같은 값이 전달됩니다.
+async function bdStartsDoltServer(cwd: string): Promise<boolean> {
+  if (process.env.BEADS_TEST_MODE === "1") return false;
+  const status = await spawnBd(["dolt", "status", "--json"], cwd);
+  if (status.code !== 0) return false;
+  try {
+    const output: unknown = JSON.parse(status.stdout);
+    return isRecord(output) && output.mode !== "external";
+  } catch {
+    return false;
+  }
 }
 
 // 대화형 UI 요청마다 Dolt auto-push가 일어나지 않도록 항상 sandbox mode로 실행합니다.
@@ -277,22 +297,34 @@ export async function runBdChecked(
 
 /** 실패한 bd 실행에서 bd가 남긴 실패 이유를 꺼냅니다. */
 export function commandError(result: BdResult): BdCommandError {
-  const message =
-    (result.stderr.trim() ? result.stderr : jsonError(result.stdout)) ??
-    `bd exited with code ${result.code}.`;
-  // --json 명령은 migration 거절을 stderr에 JSON으로 씁니다. 사람에게 보일 거절 이유는 error 필드에 있고,
-  // 나머지 필드는 에이전트에게 쓴 지시라서 화면에 보이지 않게 error 필드만 남깁니다.
-  const reason = jsonError(message) ?? message;
+  const message = failureReason(result) ?? `bd exited with code ${result.code}.`;
+  // --json 명령은 migration 거절을 stderr에 JSON으로 쓰고, .beads 권한 경고가 있으면 그 앞에 씁니다. 사람에게 보일 거절 이유는 error 필드에 있고,
+  // 나머지 필드는 에이전트에게 쓴 지시라서 화면에 보이지 않게 JSON을 error 필드로 바꾸고 앞의 경고는 남깁니다.
+  const reason = withJsonErrorField(message);
   const schemaMigration = pendingSchemaMigration(reason);
   return schemaMigration
     ? { message: reason, exitCode: result.code, schemaMigration }
     : { message, exitCode: result.code };
 }
 
-// bd create --json 같은 명령은 실패 이유를 stderr가 아니라 stdout의 {"error": ...}로 출력합니다.
-function jsonError(stdout: string): string | null {
+// bd create --json 같은 명령은 실패 이유를 stdout의 {"error": ...}로 출력하면서, stderr에는 workspace gate 대기 줄이나
+// .beads 권한 경고만 쓸 수 있습니다. stderr만 고르면 그 줄이 실패 이유를 가리므로, 둘 다 있으면 stderr 뒤에 실패 이유를 붙입니다.
+function failureReason(result: BdResult): string | null {
+  const stdoutError = jsonError(result.stdout);
+  if (!result.stderr.trim()) return stdoutError;
+  return stdoutError === null ? result.stderr : `${result.stderr.trimEnd()}\n${stdoutError}`;
+}
+
+function withJsonErrorField(message: string): string {
+  const start = message.search(/^\{/m);
+  if (start < 0) return message;
+  const error = jsonError(message.slice(start));
+  return error === null ? message : message.slice(0, start) + error;
+}
+
+function jsonError(text: string): string | null {
   try {
-    const output: unknown = JSON.parse(stdout);
+    const output: unknown = JSON.parse(text);
     return isRecord(output) && typeof output.error === "string" ? output.error : null;
   } catch {
     return null;

@@ -7,6 +7,10 @@ import { runBd, runBdChecked } from "./runBd";
 const fakeBd = fakeBdWorkspace("beads-desk-bd-");
 const { useFakeBdScript: useFakeBd } = fakeBd;
 
+/** bd가 직접 띄우는 서버가 꺼져 있을 때 bd 1.4.0의 `bd dolt status --json` 출력입니다. mode 필드가 없습니다. */
+const BD_MANAGED_STATUS =
+  '{"data_dir": "", "pid": 0, "port": 0, "running": false, "schema_version": 1}';
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });
@@ -187,27 +191,103 @@ cat "${state}"`,
     expect(second.stdout).toBe("after\n");
   });
 
-  test("Dolt 서버에 연결하지 못하면 bd dolt start 후 한 번 다시 실행한다", async () => {
-    const started = join(fakeBd.workDir, "dolt-started");
-    await useFakeBd(
-      [
-        'if [ "$2" = "dolt" ] && [ "$3" = "start" ]; then touch "' + started + '"; exit 0; fi',
-        'if [ ! -f "' +
-          started +
-          '" ]; then echo "Dolt server unreachable at 127.0.0.1:3308" >&2; exit 1; fi',
-        "echo ok",
-      ].join("\n"),
-    );
+  // bd 1.4.0은 쓰기 명령의 연결 실패를 --json이면 stdout JSON으로, 읽기 명령의 연결 실패는 --json이어도 stderr로 알립니다.
+  test.each([
+    {
+      reportedOn: "stderr",
+      args: ["list", "--json"],
+      failure:
+        'echo "Error: failed to open database: Dolt server unreachable at 127.0.0.1:3308" >&2',
+    },
+    {
+      reportedOn: "stdout JSON",
+      args: ["create", "--json", "--title=x"],
+      failure:
+        'echo \'{"error": "could not verify workspace identity before opening the database: Dolt server unreachable at 127.0.0.1:3308", "schema_version": 1}\'',
+    },
+  ])(
+    "bd가 관리하는 Dolt 서버에 연결하지 못하면 bd dolt start 후 한 번 다시 실행한다(실패를 알린 곳: $reportedOn)",
+    async ({ args, failure }) => {
+      const started = join(fakeBd.workDir, "dolt-started");
+      await useFakeBd(
+        [
+          `if [ "$2 $3" = "dolt status" ]; then echo '${BD_MANAGED_STATUS}'; exit 0; fi`,
+          `if [ "$2 $3" = "dolt start" ]; then touch "${started}"; exit 0; fi`,
+          `if [ ! -f "${started}" ]; then ${failure}; exit 1; fi`,
+          "echo ok",
+        ].join("\n"),
+      );
 
-    const result = await runBd(["list"], { cwd: fakeBd.workDir });
+      const result = await runBd(args, { cwd: fakeBd.workDir });
 
-    expect(result).toMatchObject({ code: 0, stdout: "ok\n" });
+      expect(result).toMatchObject({ code: 0, stdout: "ok\n" });
+    },
+  );
+
+  // bd dolt status --json은 bd가 서버를 띄우지 않는 설정(자동 시작을 끈 설정, 포트를 지정한 설정 등)이면 "mode": "external"을 붙입니다.
+  test.each([
+    {
+      setting: "자동 시작을 끈 workspace",
+      args: ["list", "--json"],
+      response: {
+        stderr:
+          "Error: failed to open database: Dolt server unreachable at 127.0.0.1:60288: dial tcp 127.0.0.1:60288: connect: connection refused\n\nDolt server auto-start is disabled (dolt.auto-start: false).\nStart the server manually:\n  bd dolt start",
+      },
+      message:
+        "Error: failed to open database: Dolt server unreachable at 127.0.0.1:60288: dial tcp 127.0.0.1:60288: connect: connection refused\n\nDolt server auto-start is disabled (dolt.auto-start: false).\nStart the server manually:\n  bd dolt start\n",
+    },
+    {
+      setting: "BEADS_DOLT_SERVER_PORT로 외부 서버를 지정한 workspace",
+      args: ["create", "--json", "--title=x"],
+      response: {
+        stdout: JSON.stringify({
+          error:
+            "could not verify workspace identity before opening the database: Dolt server unreachable at 127.0.0.1:60399: dial tcp 127.0.0.1:60399: connect: connection refused\n\nBEADS_DOLT_SERVER_PORT declares the Dolt server at 127.0.0.1:60399 externally managed, so bd did not start one.\nStart that server, or point bd at the right endpoint.",
+          schema_version: 1,
+        }),
+      },
+      message:
+        "could not verify workspace identity before opening the database: Dolt server unreachable at 127.0.0.1:60399: dial tcp 127.0.0.1:60399: connect: connection refused\n\nBEADS_DOLT_SERVER_PORT declares the Dolt server at 127.0.0.1:60399 externally managed, so bd did not start one.\nStart that server, or point bd at the right endpoint.",
+    },
+  ])(
+    "$setting: Dolt 서버에 연결하지 못해도 bd dolt start를 실행하지 않고 bd의 오류와 안내를 그대로 돌려준다",
+    async ({ args, response, message }) => {
+      await fakeBd.useFakeBd({
+        [args.join(" ")]: { ...response, code: 1 },
+        "dolt status --json": {
+          stdout: '{"mode": "external", "running": false, "schema_version": 1}',
+        },
+        "dolt start": { stdout: "Dolt server started" },
+      });
+
+      const result = await runBdChecked(fakeBd.workDir, args);
+
+      expect(result).toEqual({ ok: false, error: { message, exitCode: 1 } });
+      expect(await fakeBd.callsLog()).not.toContain("dolt start");
+    },
+  );
+
+  test("BEADS_TEST_MODE=1이면 bd dolt status에 mode 필드가 없어도 bd dolt start를 실행하지 않고 bd의 오류를 그대로 돌려준다", async () => {
+    vi.stubEnv("BEADS_TEST_MODE", "1");
+    const stderr =
+      "Error: failed to open database: Dolt server unreachable at 127.0.0.1:1: dial tcp 127.0.0.1:1: connect: connection refused\n\nThe Dolt server may not be running. Try:\n  bd dolt start\n";
+    await fakeBd.useFakeBd({
+      "list --json": { stderr: stderr.trimEnd(), code: 1 },
+      "dolt status --json": { stdout: BD_MANAGED_STATUS },
+      "dolt start": { stdout: "Dolt server started" },
+    });
+
+    const result = await runBdChecked(fakeBd.workDir, ["list", "--json"]);
+
+    expect(result).toEqual({ ok: false, error: { message: stderr, exitCode: 1 } });
+    expect(await fakeBd.callsLog()).not.toContain("dolt start");
   });
 
   test("같은 workspace에서 bd dolt start가 실패하면 잠시 다시 시도하지 않는다", async () => {
     const attempts = join(fakeBd.workDir, "dolt-attempts.log");
     await useFakeBd(
       [
+        `if [ "$2 $3" = "dolt status" ]; then echo '${BD_MANAGED_STATUS}'; exit 0; fi`,
         'if [ "$2" = "dolt" ] && [ "$3" = "start" ]; then echo attempt >> "' +
           attempts +
           '"; exit 1; fi',
@@ -277,6 +357,49 @@ describe("runBdChecked", () => {
     });
   });
 
+  // bd 1.4.0에서 실제로 실행해 얻은 출력입니다. 경로를 줄이고, 오류 끝의 BEADS_SKIP_IDENTITY_CHECK 안내는 뺐습니다.
+  test.each([
+    {
+      line: "workspace gate 대기 줄",
+      stderr:
+        'waiting for another bd process on this workspace ("another bd process (no holder info recorded)")...',
+      error:
+        "a maintenance operation is running on this workspace; retry when it completes (waited 30s; set BEADS_GATE_WAIT_TIMEOUT to wait longer): workspacegate: /ws/.beads.gate.lock (shared mode) held by another bd process (no holder info recorded): workspace gate busy",
+    },
+    {
+      line: ".beads 권한 경고",
+      stderr:
+        "Warning: /ws/.beads has permissions 0755 (recommended: 0700). Run: chmod 700 /ws/.beads\nWarning: /ws/.beads has permissions 0755 (recommended: 0700). Run: chmod 700 /ws/.beads",
+      error:
+        "could not verify workspace identity before opening the database: Dolt server unreachable at 127.0.0.1:60843: dial tcp 127.0.0.1:60843: connect: connection refused\n\nDolt server auto-start is disabled (dolt.auto-start: false).\nStart the server manually:\n  bd dolt start",
+    },
+    {
+      line: "circuit breaker 기록",
+      stderr:
+        "2026/12/11 15:06:57 [circuit-breaker] 127.0.0.1:60399/t: closed → open (tripped after 5 failures in 11.061s)",
+      error:
+        "could not verify workspace identity before opening the database: Dolt server unreachable at 127.0.0.1:60399: dial tcp 127.0.0.1:60399: connect: connection refused\n\nBEADS_DOLT_SERVER_PORT declares the Dolt server at 127.0.0.1:60399 externally managed, so bd did not start one.\nStart that server, or point bd at the right endpoint.",
+    },
+  ])(
+    "--json 명령이 실패 이유를 stdout JSON에 쓰면 stderr에 쓴 줄 뒤에 그 실패 이유를 붙인다(stderr에 쓴 줄: $line)",
+    async ({ stderr, error }) => {
+      await fakeBd.useFakeBd({
+        "create --json --title=x": {
+          stdout: JSON.stringify({ error, schema_version: 1 }),
+          stderr,
+          code: 1,
+        },
+      });
+
+      const result = await runBdChecked(fakeBd.workDir, ["create", "--json", "--title=x"]);
+
+      expect(result).toEqual({
+        ok: false,
+        error: { message: `${stderr}\n${error}`, exitCode: 1 },
+      });
+    },
+  );
+
   test("bd가 이전 schema의 DB라서 migration을 요구하며 실패하면 두 schema 버전을 오류에 함께 담는다", async () => {
     const refusal =
       "Error: failed to open database: schema version mismatch: database is at v66, binary expects v74; bd does not migrate a database without explicit consent — run `bd migrate schema` in that workspace to migrate, keep using a bd release that matches schema v66, or set BD_IGNORE_SCHEMA_SKEW=1 to open it anyway (queries that need what the pending migrations add still fail)";
@@ -305,6 +428,24 @@ describe("runBdChecked", () => {
       error: {
         message:
           "database schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent",
+        exitCode: 1,
+        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+      },
+    });
+  });
+
+  test("migration 거절 JSON 앞에 .beads 권한 경고가 붙어도 경고 뒤에 error 필드만 남기고 migration 거절로 인식한다", async () => {
+    const warning =
+      "Warning: /ws/.beads has permissions 0755 (recommended: 0700). Run: chmod 700 /ws/.beads";
+    const refusal = await fakeBd.fixture("migrate-consent-error.json");
+    await useFakeBd(`cat >&2 <<'REFUSAL'\n${warning}\n${warning}\n${refusal}REFUSAL\nexit 1`);
+
+    const result = await runBdChecked(fakeBd.workDir, ["list", "--json"]);
+
+    expect(result).toStrictEqual({
+      ok: false,
+      error: {
+        message: `${warning}\n${warning}\ndatabase schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent`,
         exitCode: 1,
         schemaMigration: { databaseVersion: 66, bdVersion: 74 },
       },
