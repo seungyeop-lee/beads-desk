@@ -336,7 +336,7 @@ describe("closeIssue", () => {
     });
   });
 
-  test("pinned 이슈라 bd가 거부하면 뒤에 덧붙인 JSON 실패 요약만 빼고 앞의 경고와 거부 사유는 돌려준다", async () => {
+  test("pinned 이슈라 bd가 거부하면 pinned 거절로 force를 다시 요청할 수 있게 알리고, 앞의 경고와 뒤의 실패 요약을 빼고 사유를 돌려준다", async () => {
     // bd 1.4.0은 .beads 권한이 0755이면 거부 사유보다 먼저 권한 경고를 stderr에 씁니다.
     const warning =
       "Warning: /ws/.beads has permissions 0755 (recommended: 0700). Run: chmod 700 /ws/.beads";
@@ -350,7 +350,8 @@ describe("closeIssue", () => {
 
     expect(await closeIssue(fakeBd.workDir, "demo-1", { reason: "" })).toEqual({
       ok: false,
-      error: { message: `${warning}\n${reason}`, exitCode: 1 },
+      closeBlocked: "pinned",
+      error: { message: reason, exitCode: 1 },
     });
   });
 

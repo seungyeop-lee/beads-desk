@@ -113,20 +113,43 @@ test("다른 담당자의 이슈를 가져가면 bd의 거부 사유 첫 줄만 
   });
 });
 
-test("pinned 이슈를 닫으면 bd가 덧붙인 JSON 실패 요약 없이 거부 사유를 돌려주고, 이슈는 닫히지 않는다", async () => {
+test("pinned 이슈를 닫으면 bd가 덧붙인 JSON 실패 요약 없이 pinned 거절로 돌려주고, 이슈는 닫히지 않는다", async () => {
   const id = value(await createIssue(cwd, { title: "고정한 작업" }));
   await run("bd", "update", id, "--status=pinned");
 
   const result = await closeIssue(cwd, id, { reason: "" });
   expect(result).toMatchObject({
     ok: false,
-    error: { message: expect.stringContaining("pinned") },
-  });
-  expect(result).not.toHaveProperty("closeBlocked");
-  expect(result).toMatchObject({
+    closeBlocked: "pinned",
     error: { message: expect.not.stringContaining("failed to close") },
   });
   expect(value(await showIssue(cwd, id)).status).toBe("pinned");
+
+  expect((await closeIssue(cwd, id, { reason: "", force: true })).ok).toBe(true);
+  expect(value(await showIssue(cwd, id)).status).toBe("closed");
+});
+
+test("조건이 남은 gate를 닫으면 bd가 거부 사유를 담은 거절로 돌려주고, force로 닫는다", async () => {
+  const blocked = value(await createIssue(cwd, { title: "gate가 막는 작업" }));
+  const title = "조건이 남은 gate";
+  await run(
+    "bd",
+    "gate",
+    "create",
+    "--type=timer",
+    `--blocks=${blocked}`,
+    "--timeout=2h",
+    `--title=${title}`,
+  );
+  const gate = value(await openGates(cwd)).find((open) => open.title === title);
+  if (!gate) throw new Error("gate 목록에 만든 gate가 없습니다");
+
+  expect(await closeIssue(cwd, gate.id, { reason: "" })).toMatchObject({
+    ok: false,
+    closeBlocked: "other",
+    error: { message: expect.stringContaining("gate condition not satisfied") },
+  });
+  expect((await closeIssue(cwd, gate.id, { reason: "", force: true })).ok).toBe(true);
 });
 
 test("다른 담당자의 이슈와 선행 이슈가 열린 이슈를 닫으면 bd의 거부 사유에 맞는 종류로 거절을 돌려준다", async () => {

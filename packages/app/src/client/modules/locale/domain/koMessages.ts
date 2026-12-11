@@ -241,6 +241,8 @@ export const koMessages: Messages = {
         `열린 하위 이슈나 닫히지 않은 선행 이슈가 있어 bd가 닫기를 거부했습니다.\n\n${reason}\n\n그래도 닫을까요?`,
       otherAssignee: (reason) =>
         `이 이슈를 다른 담당자가 맡고 있어 bd가 닫기를 거부했습니다.\n\n${reason}\n\n그래도 닫을까요?`,
+      pinned: (reason) =>
+        `이 이슈는 pinned라서 bd가 닫기를 거부했습니다.\n\n${reason}\n\n그래도 닫을까요?`,
       other: (reason) => `bd가 닫기를 거부했습니다.\n\n${reason}\n\n그래도 닫을까요?`,
     },
     sidePanel: (id) => `${id} 이슈 옆 패널`,

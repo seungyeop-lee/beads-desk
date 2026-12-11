@@ -127,6 +127,24 @@ test("닫기가 거부되면 거부 종류와 bd가 알려 준 사유로 확인�
   expect(changed).toBe(true);
 });
 
+test("pinned 이슈라 거부되면 pinned 종류로 force를 물어, 취소하면 이슈를 닫지 않는다", async () => {
+  vi.mocked(closeIssueAction).mockResolvedValue({
+    ok: false,
+    closeBlocked: "pinned",
+    error: "cannot modify pinned issue demo-1 (use --force to override)",
+  });
+  vi.mocked(prompts.confirmForce).mockReturnValue(false);
+
+  const changed = await issueEdits(writes, "demo-1").changeStatus("closed", prompts);
+
+  expect(prompts.confirmForce).toHaveBeenCalledWith(
+    "pinned",
+    "cannot modify pinned issue demo-1 (use --force to override)",
+  );
+  expect(closeIssueAction).toHaveBeenCalledOnce();
+  expect(changed).toBe(false);
+});
+
 test("강제로 닫기를 취소하면 다시 요청하지 않고 실패로 돌려준다", async () => {
   vi.mocked(closeIssueAction).mockResolvedValue(blocked);
   vi.mocked(prompts.confirmForce).mockReturnValue(false);

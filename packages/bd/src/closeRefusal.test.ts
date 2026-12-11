@@ -34,7 +34,14 @@ test("gate 조건처럼 따로 구분하지 않는 닫기 거절은 그 밖의 �
   expect(closeRefusalOf(stderrOf(reason))).toBe("other");
 });
 
+test("pinned 이슈라서 거절하면 pinned 거절로 판정한다", () => {
+  const reason = "cannot modify pinned issue demo-1 (use --force to override)";
+
+  expect(closeRefusalOf(reason)).toBe("pinned");
+  expect(closeRefusalOf(stderrOf(reason))).toBe("pinned");
+});
+
 test("닫기 거절이 아닌 실패는 판정하지 않는다", () => {
-  expect(closeRefusalOf("cannot modify pinned issue demo-1 (use --force to override)")).toBeNull();
+  expect(closeRefusalOf("cannot modify issue demo-1")).toBeNull();
   expect(closeRefusalOf("Error: issue demo-1 not found")).toBeNull();
 });

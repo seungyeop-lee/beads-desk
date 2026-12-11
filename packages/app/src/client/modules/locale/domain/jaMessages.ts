@@ -248,6 +248,8 @@ export const jaMessages: Messages = {
         `オープンの子イシューか未クローズの先行イシューがあるため、bd がクローズを拒否しました。\n\n${reason}\n\nそれでもクローズしますか?`,
       otherAssignee: (reason) =>
         `このイシューはほかの担当者が受け持っているため、bd がクローズを拒否しました。\n\n${reason}\n\nそれでもクローズしますか?`,
+      pinned: (reason) =>
+        `このイシューは pinned のため、bd がクローズを拒否しました。\n\n${reason}\n\nそれでもクローズしますか?`,
       other: (reason) => `bd がクローズを拒否しました。\n\n${reason}\n\nそれでもクローズしますか?`,
     },
     sidePanel: (id) => `イシュー ${id} のサイドパネル`,

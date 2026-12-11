@@ -182,7 +182,7 @@ export async function claimIssue(cwd: string, issueId: string): Promise<BdOutcom
 export type CloseOutcome =
   /** 이 이슈를 닫아 막힘이 풀린 이슈입니다. */
   | BdOutcome<Issue[]>
-  /** bd가 closeBlocked의 이유로 닫기를 거부했습니다. force로 다시 요청할 수 있습니다. */
+  /** bd가 force로 넘길 수 있는 이유(열린 하위·선행 이슈, 다른 담당자, pinned, 그 밖의 거절)로 닫기를 거부했습니다. */
   | { ok: false; closeBlocked: CloseRefusal; error: BdCommandError };
 
 /** 사유가 비어 있으면 bd 기본 사유(`Closed`)를 남깁니다. */
@@ -200,7 +200,8 @@ export async function closeIssue(
 
   const result = await runBdJson(cwd, [...args, "--", id.value], { write: true });
   if (!result.ok) {
-    const { error } = result;
+    // 거절 종류는 bd가 거절 사유 뒤에 덧붙인 JSON 실패 요약 줄을 뺀 문구에서 판정합니다.
+    const { error } = withErrorMessage(result, withoutCloseFailureSummary);
     const refusal = "message" in error ? closeRefusalOf(error.message) : null;
     const shown = withErrorMessage(result, refusal ? refusalReason : withoutCloseFailureSummary);
     return refusal ? { ...shown, closeBlocked: refusal } : shown;

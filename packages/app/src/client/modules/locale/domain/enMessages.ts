@@ -243,6 +243,8 @@ export const enMessages: Messages = {
         `bd refused to close this issue because it has open children or open blockers.\n\n${reason}\n\nClose it anyway?`,
       otherAssignee: (reason) =>
         `bd refused to close this issue because it is assigned to someone else.\n\n${reason}\n\nClose it anyway?`,
+      pinned: (reason) =>
+        `bd refused to close this issue because it is pinned.\n\n${reason}\n\nClose it anyway?`,
       other: (reason) => `bd refused to close this issue.\n\n${reason}\n\nClose it anyway?`,
     },
     sidePanel: (id) => `Side panel for issue ${id}`,
