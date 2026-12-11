@@ -4,6 +4,20 @@ All notable changes to beads-desk are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0] - 2026-12-11
+
+### Added
+
+- When `bd` refuses to open a workspace because its DB schema is older than the installed `bd`, errors now include a guide in the screen language for running `bd migrate schema`.
+
+### Fixed
+
+- When `bd` refuses to close an issue, the confirmation now names the reason, such as open children or blockers, another assignee, or a pinned issue.
+- A pinned issue that `bd` refused to close now asks whether to close it anyway instead of only showing the error.
+- Errors from `bd` now show the failure reason written to standard output and leave out permission warnings and duplicated failure summaries.
+- beads-desk starts the Dolt server only for workspaces where `bd` manages it, and shows the failure as is when `bd` does not start it.
+- Environment variables that point `bd` at another DB or consent to a schema migration are now removed regardless of letter case, so on Windows the workspace DB is not migrated by a list request.
+
 ## [0.23.1] - 2026-12-10
 
 ### Fixed
