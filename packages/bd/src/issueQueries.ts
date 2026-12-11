@@ -98,7 +98,7 @@ export async function lastIssueSnapshot(
 
 /**
  * 이슈마다 본문 필드와 댓글까지 담은 레코드를 닫힌 이슈와 gate까지 모두 읽습니다.
- * bd 1.3.1의 export는 help 설명과 달리 `--all` 없이도 gate를 내놓습니다.
+ * bd 1.4.0의 export는 help 설명과 달리 `--all` 없이도 gate를 내놓습니다.
  * `--all`이나 `--include-memories`를 주면 bd가 민감한 에이전트 정보가 담길 수 있다며 기본 출력에서 뺀 memory도 함께 나오므로, 두 옵션을 주지 않습니다.
  */
 export async function exportedIssues(cwd: string): Promise<BdOutcome<ExportedIssue[]>> {

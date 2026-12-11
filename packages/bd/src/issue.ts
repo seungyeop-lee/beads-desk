@@ -120,7 +120,7 @@ export function isOpenHumanGateLink(link: {
   return isHumanGateAwait(link) && link.status !== "closed";
 }
 
-// bd 1.3.1의 bd gate create는 설명을 `Ad-hoc gate blocking <id>`와 `Reason: <사유>` 두 문단으로 만듭니다.
+// bd 1.4.0의 bd gate create는 설명을 `Ad-hoc gate blocking <id>`와 `Reason: <사유>` 두 문단으로 만듭니다.
 // 이 형식이 아니면 사유를 따로 적지 않은 것으로 보고 설명 전체를 사유로 보입니다.
 const AD_HOC_GATE = /^Ad-hoc gate blocking \S+(?:\n\nReason: ([\s\S]*))?$/;
 

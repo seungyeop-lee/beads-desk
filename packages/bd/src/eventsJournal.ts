@@ -22,7 +22,7 @@ export type JournalRecord = {
   issue: ExportedIssue | null;
 };
 
-/** journal 설정 값 가운데 bd 1.3.1이 journal을 기록하는 값입니다. 그 밖의 값이면 기록하지 않는 것을 확인했습니다. */
+/** journal 설정 값 가운데 bd 1.4.0이 journal을 기록하는 값입니다. 그 밖의 값이면 기록하지 않는 것을 확인했습니다. */
 const ENABLED_VALUES: ReadonlySet<string> = new Set(["true", "t", "1", "yes", "on"]);
 
 /**

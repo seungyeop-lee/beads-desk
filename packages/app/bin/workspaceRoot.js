@@ -52,7 +52,7 @@ function hasBeadsData(beads) {
 
 /**
  * dir의 `.beads/redirect`가 가리키는 `.beads` 경로를 돌려줍니다. redirect 파일이 없거나 경로가 적혀 있지 않으면 null을 돌려줍니다.
- * bd 1.3.1처럼 빈 줄과 `#`으로 시작하는 줄을 건너뛰고, 상대 경로는 `.beads`가 아니라 dir을 기준으로 해석합니다.
+ * bd 1.4.0처럼 빈 줄과 `#`으로 시작하는 줄을 건너뛰고, 상대 경로는 `.beads`가 아니라 dir을 기준으로 해석합니다.
  * 대상의 redirect는 bd도 따라가지 않으므로 한 번만 따라갑니다.
  */
 function redirectTarget(dir) {
