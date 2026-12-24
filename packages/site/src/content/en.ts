@@ -84,8 +84,7 @@ export const enContent: SiteContent = {
             alt: "Now screen with due dates grouped into overdue, due today, and the next 3 days, bottlenecks sorted by waiting issues, and epic progress bars",
             width: 2880,
             height: 1440,
-            caption:
-              "Now screen with due-date buckets, bottlenecks, 7-day chart, and epic progress",
+            caption: "Now screen with due-date buckets, bottlenecks, and epic progress",
           },
         ],
       },
