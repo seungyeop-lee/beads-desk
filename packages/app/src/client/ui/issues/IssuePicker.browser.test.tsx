@@ -51,14 +51,18 @@ test("멈춘 커서 아래에 후보 목록이 열려도 선택은 키보드만 
   await userEvent.hover(options.nth(2));
   // 닫힌 목록은 role로 찾을 수 없으므로, 닫기 전에 셋째 후보 요소를 잡아 둡니다.
   const third = options.nth(2).element();
+  const nextEventOnThird = (type: "pointerleave" | "pointerover") =>
+    new Promise((resolve) => third.addEventListener(type, resolve, { once: true }));
+  const pointerLeave = nextEventOnThird("pointerleave");
   await userEvent.keyboard("{Escape}");
   await expect.element(search).toHaveAttribute("aria-expanded", "false");
+  // chromium은 닫힌 목록을 화면에 반영한 뒤에야 커서가 후보를 벗어난 것으로 처리합니다. 그 전에 목록을 다시 열면
+  // 커서가 계속 후보 위에 있던 것으로 보고 pointerover를 보내지 않으므로, 벗어난 것을 확인하고 다시 엽니다.
+  await pointerLeave;
 
   // 커서를 움직이지 않고 키보드로 검색어를 고쳐 목록을 다시 엽니다. chromium은 커서 아래에 나타난 후보에
   // pointerover를 보내므로, 이 이벤트가 온 뒤에 그려진 선택을 확인합니다.
-  const pointerOver = new Promise((resolve) =>
-    third.addEventListener("pointerover", resolve, { once: true }),
-  );
+  const pointerOver = nextEventOnThird("pointerover");
   await userEvent.keyboard("{Backspace}");
   await expect.element(search).toHaveAttribute("aria-expanded", "true");
   await pointerOver;
