@@ -29,4 +29,8 @@ export const codeMirrorDom = {
   lineDialog: ".cm-dialog",
   lineDialogGoButton: ".cm-dialog form button.cm-button",
   lineDialogCloseButton: ".cm-dialog-close",
+  /** 코드 진단 panel(Mod-Shift-m)입니다. */
+  diagnosticsPanel: ".cm-panel-lint",
+  /** 접기나 바꾸기 같은 동작의 결과를 화면 읽기에 알리는 숨은 영역입니다. */
+  announcement: ".cm-announced",
 };

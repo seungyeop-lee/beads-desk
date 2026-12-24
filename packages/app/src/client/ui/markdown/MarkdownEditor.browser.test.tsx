@@ -883,7 +883,7 @@ test("Tab으로 옮긴 focus는 코드 블록의 복사 버튼에 외곽선을 �
   await expect.element(editor).toBeVisible();
   await userEvent.keyboard("{Tab}");
 
-  expect(keyboardOutline(screen.getByRole("button", { name: "Copy" }).element())).toBe(
+  expect(keyboardOutline(screen.getByRole("button", { name: "복사" }).element())).toBe(
     "solid 2px 2px",
   );
   expect(keyboardOutline(editor.element())).toMatch(/^none /);
@@ -936,7 +936,7 @@ test("편집 중 Tab으로 코드 블록의 언어·복사 버튼에 들어가�
   );
   const editor = screen.getByRole("textbox", { name: "설명" });
   await expect.element(editor).toBeVisible();
-  const copy = screen.getByRole("button", { name: "Copy" }).element();
+  const copy = screen.getByRole("button", { name: "복사" }).element();
   const language = screen.container.querySelector(milkdownDom.codeBlockLanguageButton)!;
   expect(getComputedStyle(copy).opacity).toBe("0");
   expect(getComputedStyle(language).opacity).toBe("0");
@@ -966,7 +966,7 @@ test("편집 중 본문과 코드 블록에서 Tab은 편집기 안에서 쓰고
   const language = screen.container.querySelector<HTMLElement>(
     milkdownDom.codeBlockLanguageButton,
   )!;
-  const copy = screen.getByRole("button", { name: "Copy" });
+  const copy = screen.getByRole("button", { name: "복사" });
   const code = editor.element().querySelector<HTMLElement>(codeMirrorDom.content)!;
   const paragraph = editor.element().querySelector("p")!;
   await userEvent.click(paragraph);

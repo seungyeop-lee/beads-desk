@@ -25,6 +25,41 @@ type DependencyTypeLabels = {
   duplicates: string;
 };
 
+/**
+ * 코드 블록 편집기(CodeMirror)가 화면과 화면 읽기에 내보내는 영어 문구입니다. CodeMirror가 이 문구를 key로 번역을 찾으므로 글자를 바꾸지 않습니다.
+ * `$`는 CodeMirror가 숫자를 넣는 자리입니다.
+ */
+type CodeEditorPhrase =
+  | "Find"
+  | "Replace"
+  | "next"
+  | "previous"
+  | "all"
+  | "match case"
+  | "regexp"
+  | "by word"
+  | "replace"
+  | "replace all"
+  | "close"
+  | "current match"
+  | "on line"
+  | "replaced match on line $"
+  | "replaced $ matches"
+  | "Go to line"
+  | "go"
+  | "unfold"
+  | "folded code"
+  | "Fold line"
+  | "Unfold line"
+  | "Folded lines"
+  | "Unfolded lines"
+  | "to"
+  | "Control character"
+  | "Completions"
+  | "Selection deleted"
+  | "Diagnostics"
+  | "No diagnostics";
+
 /** 화면 문구 사전의 모양입니다. 언어마다 사전 하나가 이 type을 따르므로, 한 사전에서 문구를 빠뜨리면 typecheck가 실패합니다. */
 export type Messages = {
   common: {
@@ -169,6 +204,11 @@ export type Messages = {
     hideCode: string;
     enlargeDiagram: string;
     enlargedDiagram: string;
+    copyCode: string;
+    searchLanguage: string;
+    noLanguageFound: string;
+    linkAddressPlaceholder: string;
+    codeEditorPhrases: Record<CodeEditorPhrase, string>;
     filePreview: (name: string) => string;
     filePreviewContents: (name: string) => string;
     filePreviewLoading: string;

@@ -97,6 +97,7 @@ export function MarkdownEditor({
         { table },
         linkCommands,
         { languages },
+        { EditorState },
         { codeHighlighting, codeEditorTheme, codeEditorDescriptions },
         { localFilePreview },
         core,
@@ -114,6 +115,7 @@ export function MarkdownEditor({
         import("@milkdown/crepe/feature/table"),
         import("@milkdown/kit/component/link-tooltip"),
         import("@codemirror/language-data"),
+        import("@codemirror/state"),
         import("./codeHighlighting"),
         import("./localFilePreview"),
         import("@milkdown/kit/core"),
@@ -132,7 +134,10 @@ export function MarkdownEditor({
         .addFeature(codeMirror, {
           languages,
           theme: [codeHighlighting, codeEditorTheme],
-          extensions: codeEditorDescriptions,
+          extensions: [...codeEditorDescriptions, EditorState.phrases.of(labels.codeEditorPhrases)],
+          copyText: labels.copyCode,
+          searchPlaceholder: labels.searchLanguage,
+          noResultText: labels.noLanguageFound,
           renderPreview: preview.renderPreview,
           previewLabel: labels.preview,
           previewLoading: labels.previewLoading,
@@ -140,7 +145,7 @@ export function MarkdownEditor({
         });
       const address = milkdownAddress(commonmark, addressOf);
       if (!readOnly) {
-        crepe.addFeature(linkTooltip);
+        crepe.addFeature(linkTooltip, { inputPlaceholder: labels.linkAddressPlaceholder });
         crepe.editor.use([
           $prose(
             (ctx) =>
