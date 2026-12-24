@@ -65,7 +65,7 @@ export function ToastRegion() {
           className="flex max-w-md items-baseline gap-2.5 rounded-box border border-base-300 bg-base-100 px-4 py-3 text-sm text-base-content shadow-lg"
         >
           {toast.tone && <span className={`tone-dot ${toast.tone} translate-y-[-1px]`} />}
-          <span className="in-[:lang(ko)]:wrap-anywhere whitespace-pre-wrap">{toast.message}</span>
+          <span className="wrap-anywhere whitespace-pre-wrap">{toast.message}</span>
         </div>
       ))}
     </output>

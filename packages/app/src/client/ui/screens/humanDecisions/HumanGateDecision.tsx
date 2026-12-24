@@ -68,7 +68,7 @@ function PreviousGateFeedback({ gateId }: { gateId: string }) {
             >
               <header className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <h4 className="font-medium in-[:lang(ko)]:wrap-anywhere">
+                  <h4 className="font-medium wrap-anywhere">
                     <Link href={issueHref(gate.id)} scroll={false} className="hover:underline">
                       {gate.title || messages.common.untitled}
                     </Link>
@@ -97,7 +97,7 @@ function PreviousGateFeedback({ gateId }: { gateId: string }) {
                 <CommentTimeline comments={comments} />
               ) : (
                 closeReason && (
-                  <p className="text-emphasis-65">
+                  <p className="wrap-anywhere text-emphasis-65">
                     {messages.issueDetail.closeReason}: {closeReason}
                   </p>
                 )

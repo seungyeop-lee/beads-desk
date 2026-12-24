@@ -189,12 +189,12 @@
 }
 
 /*
- * 본문 표는 칸 폭이 고정(table-layout: fixed)이라, 줄바꿈 지점이 없는 긴 값이 칸보다 넓으면 옆 칸 글자 위로 넘칩니다.
+ * 줄바꿈 지점이 없는 긴 inline code도 본문이나 표 칸의 폭 안에서 줄을 바꿉니다.
  * Crepe는 inline code를 inline-block으로 그리는데, ProseMirror가 주는 overflow-wrap: break-word는 그 상자의 최소 폭을 줄이지 않아
- * 상자가 값 전체 길이로 넓어집니다. anywhere는 최소 폭을 계산할 때도 글자 사이를 줄바꿈 지점으로 쳐서 상자를 칸 폭에 맞춥니다.
- * 이때도 공백이 있는 문장은 단어 사이에서 먼저 줄을 바꿉니다.
+ * 상자가 값 전체 길이로 넓어집니다. anywhere는 최소 폭을 계산할 때도 글자 사이를 줄바꿈 지점으로 쳐서 상자를 놓인 자리의 폭에 맞춥니다.
+ * 이때도 공백이 있는 code는 단어 사이에서 먼저 줄을 바꿉니다.
  */
-.markdown-editor .milkdown .milkdown-table-block :is(th, td) {
+.markdown-editor .milkdown .ProseMirror :not(pre) > code {
   overflow-wrap: anywhere;
 }
 

@@ -37,7 +37,7 @@ export function EditableText({
         type="button"
         data-tooltip={description}
         aria-describedby={descriptionId}
-        className={`-mx-1.5 cursor-text rounded-md px-1.5 text-left in-[:lang(ko)]:wrap-anywhere hover:bg-base-content/6 ${className}`}
+        className={`-mx-1.5 cursor-text rounded-md px-1.5 text-left wrap-anywhere hover:bg-base-content/6 ${className}`}
         onClick={edit}
       >
         {shown || <span className="text-emphasis-65">{placeholder}</span>}

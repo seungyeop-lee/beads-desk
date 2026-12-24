@@ -74,18 +74,16 @@ function HumanGateItem({
   const reason = gate ? humanGateReason(gate.description) : "";
   return (
     <section aria-label={link.title} className="flex flex-col gap-4 border-t border-base-300 pt-4">
-      <div className="flex items-baseline gap-x-2 in-[:lang(ko)]:flex-wrap">
+      <div className="flex flex-wrap items-baseline gap-x-2">
         <CopyIssueIdButton
           issueId={link.id}
           className="shrink-0 rounded text-xs text-emphasis-65"
         />
-        <Link
-          href={issueHref(link.id)}
-          scroll={false}
-          className="font-semibold in-[:lang(ko)]:wrap-anywhere hover:underline"
-        >
-          {link.title || messages.common.untitled}
-        </Link>
+        <span className="wrap-beside font-semibold">
+          <Link href={issueHref(link.id)} scroll={false} className="hover:underline">
+            {link.title || messages.common.untitled}
+          </Link>
+        </span>
       </div>
       {error && <ErrorAlert>{messages.issueDetail.loadFailed(error)}</ErrorAlert>}
       <HumanGateReason reason={reason} headingLevel={4} />

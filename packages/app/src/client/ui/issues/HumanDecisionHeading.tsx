@@ -21,7 +21,9 @@ export function HumanDecisionHeading({
           {messages.humanDecisions.openDetail} →
         </Link>
       </div>
-      <h2 className="text-xl leading-snug font-bold">{issue.title || messages.common.untitled}</h2>
+      <h2 className="text-xl leading-snug font-bold wrap-anywhere">
+        {issue.title || messages.common.untitled}
+      </h2>
     </header>
   );
 }

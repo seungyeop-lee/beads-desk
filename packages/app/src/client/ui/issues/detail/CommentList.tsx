@@ -93,9 +93,9 @@ export function TimelineItem({
         {author.slice(0, 1).toUpperCase()}
       </span>
       <div className="flex min-w-0 grow flex-col gap-1">
-        <header className="flex items-baseline gap-x-2 in-[:lang(ko)]:flex-wrap text-xs">
-          <span className="font-semibold in-[:lang(ko)]:wrap-anywhere">{author}</span>
-          <time className="text-emphasis-65" dateTime={new Date(at).toISOString()}>
+        <header className="flex flex-wrap items-baseline gap-x-2 text-xs">
+          <span className="font-semibold wrap-anywhere">{author}</span>
+          <time className="wrap-beside text-emphasis-65" dateTime={new Date(at).toISOString()}>
             {formatTime(locale, at)}
           </time>
         </header>

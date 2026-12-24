@@ -142,9 +142,7 @@ export function IssueDetailView({
             {issue.closeReason && (
               <div className="order-last flex basis-full items-baseline gap-3 @4xl:order-none @4xl:contents">
                 <dt className="caption shrink-0">{messages.issueDetail.closeReason}</dt>
-                <dd className="min-w-0 break-words in-[:lang(ko)]:wrap-anywhere">
-                  {issue.closeReason}
-                </dd>
+                <dd className="min-w-0 wrap-anywhere">{issue.closeReason}</dd>
               </div>
             )}
 
@@ -161,7 +159,7 @@ export function IssueDetailView({
               </dd>
             </div>
 
-            <div className="flex min-w-0 items-center gap-x-3 in-[:lang(ko)]:flex-wrap @4xl:contents">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 @4xl:contents">
               <dt className="caption">{messages.issue.assignee}</dt>
               <dd className="min-w-0">
                 <EditableText
