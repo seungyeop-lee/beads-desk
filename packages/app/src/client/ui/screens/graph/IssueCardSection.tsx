@@ -31,7 +31,7 @@ export function IssueCardSection({
       aria-label={label}
       className="-mx-3 mt-1 border-t border-dashed border-base-300 px-1.5 pt-1.5"
     >
-      <h3 className="flex items-center gap-1.5 px-1.5 pb-0.5 text-[11px] text-emphasis-60">
+      <h3 className="flex items-center gap-1.5 px-1.5 pb-0.5 text-[11px] text-emphasis-65">
         {label}
         {waiting > 0 && (
           <>
@@ -63,15 +63,15 @@ export function IssueCardSection({
               data-tooltip={status}
             />
             {type && (
-              <span className="shrink-0 rounded bg-content-wash px-1 text-[11px] text-emphasis-60">
+              <span className="shrink-0 rounded bg-content-wash px-1 text-[11px] text-emphasis-65">
                 {type}
               </span>
             )}
-            <span className="max-w-1/3 truncate font-mono text-[11px] text-emphasis-60">
+            <span className="max-w-1/3 truncate font-mono text-[11px] text-emphasis-65">
               {shortIssueId(issue.id)}
             </span>
             <span
-              className={`min-w-0 flex-1 truncate ${issue.status === "closed" ? "text-emphasis-50 line-through" : ""}`}
+              className={`min-w-0 flex-1 truncate ${issue.status === "closed" ? "text-emphasis-65 line-through" : ""}`}
               data-tooltip={issue.title}
             >
               {issue.title}

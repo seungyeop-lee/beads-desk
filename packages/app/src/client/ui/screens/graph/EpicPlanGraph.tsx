@@ -148,7 +148,7 @@ function UnorderedIssues({
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-sm font-semibold">
             {messages.graph.unordered}{" "}
-            <span className="font-normal text-emphasis-50 tabular-nums">{issues.length}</span>
+            <span className="font-normal text-emphasis-65 tabular-nums">{issues.length}</span>
           </h2>
           <button
             type="button"
@@ -162,7 +162,7 @@ function UnorderedIssues({
             {expanded ? messages.graph.collapse : messages.graph.expand}
           </button>
         </div>
-        {expanded && <p className="text-xs text-emphasis-60">{messages.graph.unorderedHint}</p>}
+        {expanded && <p className="text-xs text-emphasis-65">{messages.graph.unorderedHint}</p>}
       </header>
       {expanded && (
         <ul className="flex flex-col divide-y divide-base-300 overflow-y-auto px-3 pb-3">
@@ -190,10 +190,10 @@ function UnorderedIssueRow({
   href: string;
   waiters: number;
 }) {
-  const state = workState(issue);
+  const closed = workState(issue) === "closed";
   return (
     <CoveredIssueRow
-      className={`flex flex-col gap-1 rounded-lg px-2 py-3 text-xs transition hover:bg-base-200 ${state === "closed" ? "opacity-50" : ""}`}
+      className={`flex flex-col gap-1 rounded-lg px-2 py-3 text-xs transition ${closed ? "bg-base-200 hover:bg-content-wash" : "hover:bg-base-200"}`}
       coverClassName="inset-0 rounded-lg"
       coverTooltip={issue.id}
       issueId={issue.id}
@@ -201,7 +201,9 @@ function UnorderedIssueRow({
       cover={{ href }}
     >
       <GraphIssueHeading issue={issue} />
-      <span className="text-sm leading-snug font-medium wrap-anywhere text-base-content">
+      <span
+        className={`text-sm leading-snug font-medium wrap-anywhere ${closed ? "text-emphasis-65 line-through" : "text-base-content"}`}
+      >
         {issue.title}
       </span>
       <WaiterCount count={waiters} className="relative self-end" />

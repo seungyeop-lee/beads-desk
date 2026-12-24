@@ -250,7 +250,7 @@
     border-radius: 999px;
     font-size: 0.875rem;
     font-weight: 500;
-    color: color-mix(in oklab, var(--color-base-content) 60%, #0000);
+    color: var(--color-emphasis-65);
     transition: background-color 120ms ease;
   }
 
@@ -334,7 +334,7 @@
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    color: var(--color-emphasis-50);
+    color: var(--color-emphasis-65);
   }
 
   /*
@@ -386,7 +386,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: var(--color-emphasis-50);
+  color: var(--color-emphasis-65);
 }
 
 .table :where(tbody tr:not(:last-child)) {
@@ -414,6 +414,19 @@
 
 .btn {
   font-weight: 600;
+}
+
+/*
+ * daisyUI의 alert-soft는 배경용 파스텔을 글자색으로도 씁니다. 파스텔 글자는 옅은 바탕에서 거의 보이지 않으므로 본문색으로 바꿉니다.
+ * 오류 색은 파스텔이 아니라 글자로 읽을 수 있는 색이라 그대로 둡니다.
+ */
+.alert-soft:not(.alert-error) {
+  color: var(--color-base-content);
+}
+
+/* daisyUI는 고르지 않은 탭의 글자를 본문색 50%로 그립니다. */
+.tabs > .tab:not([aria-selected="true"], :hover) {
+  color: var(--color-emphasis-65);
 }
 
 /* React Flow(의존 그래프)의 기본 색은 밝은 테마 고정이라, 조작 버튼과 미니맵을 지금 테마의 색으로 맞춥니다. 간선은 graph/edgeLook.tsx가 칠합니다. */

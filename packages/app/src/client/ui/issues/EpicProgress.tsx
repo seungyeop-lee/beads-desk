@@ -25,7 +25,7 @@ export function EpicProgress({
         total={total}
         className={barClassName}
       />
-      <span className="whitespace-nowrap font-mono text-xs text-emphasis-60 tabular-nums">
+      <span className="whitespace-nowrap font-mono text-xs text-emphasis-65 tabular-nums">
         {closed}/{total} · {epicPercent(closed, total)}%
       </span>
     </>

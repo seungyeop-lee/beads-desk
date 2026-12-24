@@ -1,4 +1,4 @@
-# client/ui 층 위계, override 규칙, 컴포넌트 테스트
+# client/ui 층 위계, override 규칙, 보조 글자, 컴포넌트 테스트
 
 ## 층 위계
 
@@ -26,6 +26,19 @@ client/ui는 아래 표 순서의 층으로 나누고, import는 아래 방향�
   2. **className**: 놓이는 자리(여백, 너비, 배치)만 정할 때 쓰습니다. 부품에 넘기거나 감싸는 className에는 자리에 관한 class만 둡니다.
   3. **CSS 변수**: 값 하나만 다를 때 쓰입니다. 부품이 그 변수를 읽게 하고, 값을 바꾸는 쪽에서 정합니다.
 - 색, 글자, 안쪽 간격 같은 모양 속성을 className으로 덮어쓰지 않습니다. 모양이 달라야 하면 그 부품이 속한 층에서 variant prop이나 CSS 변수를 늘립니다. tailwind-merge는 들이지 않습니다.
+
+## 보조 글자
+
+본문보다 약하게 보일 글자는 `text-emphasis-65`(본문색 65%) 하나로 씁니다. 이보다 흐린 글자는 밝은 테마의 `base-200` 바탕에서 WCAG 2.2 AA의 글자 대비 기준(4.5:1)을 채우지 못합니다. `text-emphasis-70`과 `text-emphasis-80`은 그대로 쓸 수 있습니다.
+
+- `text-emphasis-40`, `50`, `60`은 아래 예외에만 씁니다.
+  - 아이콘과 로딩 표시처럼 글자가 아닌 표시. 글자와 아이콘이 함께 있는 요소에서는 색을 아이콘에 직접 줍니다.
+  - 비활성 상태(`disabled:`)
+  - 입력란의 예시 글자(`placeholder:`)
+- 글자를 담은 요소를 `opacity-*`로 흐리게 하지 않습니다. 안에 있는 보조 글자가 더 흐려집니다. 닫힌 이슈의 카드와 행은 `bg-base-200` 배경과 `text-emphasis-65 line-through` 제목으로 구분합니다.
+- `--color-warning` 같은 의미색과 파스텔은 배경에 칠하는 색이므로 글자색으로 쓰지 않습니다. `--color-error`만 글자에 쓸 수 있습니다. 라이브러리가 이런 색이나 흐린 색을 글자에 쓰면, daisyUI는 `designSystem/styles/components.css`에서, Milkdown Crepe는 `markdown/markdownEditor.css`에서 바꿉니다.
+
+`designSystem/styles/faintText.test.ts`가 65%보다 흐린 글자를 찾아 `pnpm run check`를 실패하게 합니다. 이 검사가 찾지 못하는 형태는 그 파일의 주석에 있습니다. 두 테마의 실제 대비는 `textContrast.browser.test.tsx`가 잽니다.
 
 ## 컴포넌트 테스트
 

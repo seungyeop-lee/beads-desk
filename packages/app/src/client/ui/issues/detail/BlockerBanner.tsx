@@ -36,7 +36,7 @@ export function BlockerBanner({ issue, issueHref }: Props) {
           <li key={link.id} className="flex items-center gap-2 text-sm">
             <CopyIssueIdButton
               issueId={link.id}
-              className="shrink-0 rounded text-xs text-emphasis-60"
+              className="shrink-0 rounded text-xs text-emphasis-65"
             />
             <Link
               href={issueHref(link.id)}

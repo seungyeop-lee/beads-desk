@@ -73,11 +73,11 @@ function BottleneckRow({
         <CoveredIssueIdButton
           issueId={issue.id}
           short
-          className="ml-auto min-w-8 shrink-0 rounded text-right text-xs whitespace-nowrap text-emphasis-50"
+          className="ml-auto min-w-8 shrink-0 rounded text-right text-xs whitespace-nowrap text-emphasis-65"
         />
       </span>
       {/* 좁은 열에서 제목이 잘리지 않도록 상태와 우선순위는 제목 줄 대신 이 줄에 둡니다. */}
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-19 text-xs text-emphasis-60">
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-19 text-xs text-emphasis-65">
         {/* 닫는다고 가정한 계산과 섞이지 않도록, bd가 정한 지금 상태를 따로 보입니다. */}
         <IssueChip
           tone={workStateTone(state)}
@@ -108,7 +108,7 @@ function BottleneckRow({
       {deadlines.map(({ issue: follower, kind }) => (
         <span
           key={follower.id}
-          className={`truncate pl-19 text-xs ${kind === "overdue" ? "text-error" : "text-emphasis-60"}`}
+          className={`truncate pl-19 text-xs ${kind === "overdue" ? "text-error" : "text-emphasis-65"}`}
         >
           → <span className="font-semibold">{kindLabels[kind]}</span> · {follower.id}{" "}
           {follower.title || messages.common.untitled} ·{" "}

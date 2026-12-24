@@ -54,7 +54,7 @@ export function EpicMembershipLink({ href, title }: { href: string; title: strin
         scroll={false}
         aria-label={messages.issueTable.openEpic(title)}
         aria-describedby={anchor ? tooltipId : undefined}
-        className="inline-flex h-5 max-w-full items-center rounded-full border border-base-content/20 px-2 text-[11px] text-emphasis-60 underline-offset-2 hover:border-base-content/40 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="inline-flex h-5 max-w-full items-center rounded-full border border-base-content/20 px-2 text-[11px] text-emphasis-65 underline-offset-2 hover:border-base-content/40 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
         onMouseEnter={show}
         onMouseLeave={() => setAnchor(null)}
         onFocus={show}

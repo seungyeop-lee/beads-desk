@@ -20,7 +20,7 @@ export function SearchHitLines({
   return (
     <>
       {hits.map(({ field, excerpt }, index) => (
-        <span key={index} className="flex min-w-0 items-center gap-1.5 text-xs text-emphasis-60">
+        <span key={index} className="flex min-w-0 items-center gap-1.5 text-xs text-emphasis-65">
           <IssueChip className="shrink-0">
             {field === "comment" ? messages.issues.commentHit : messages.issue.bodyFields[field]}
           </IssueChip>

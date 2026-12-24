@@ -17,7 +17,7 @@ export function SelectedIssueRow({ issue, variant, clear }: Props) {
       <span className={`tone-dot ${typeTone(issue.issueType)}`} />
       <CopyIssueIdButton
         issueId={issue.id}
-        className={`rounded text-xs text-emphasis-60 ${variant === "confirm" ? "shrink-0" : ""}`}
+        className={`rounded text-xs text-emphasis-65 ${variant === "confirm" ? "shrink-0" : ""}`}
       />
       <span className="min-w-0 grow truncate">{issue.title}</span>
       {clear && (

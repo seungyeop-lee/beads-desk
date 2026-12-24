@@ -10,7 +10,7 @@ import { LocaleProvider } from "@/client/ui/locale/LocaleProvider";
 import { LOCAL_FILES_PATH, LOCAL_TEXT_SCREEN_PATH } from "@/shared/contract/localFiles";
 import { codeEditorTheme, codeHighlighting } from "./codeHighlighting";
 import { codeMirrorDom } from "./codeMirrorDom.testkit";
-import { contrast } from "../designSystem/colorContrast.testkit";
+import { contrast, paint } from "../designSystem/colorContrast.testkit";
 import { daisyDom } from "../daisyDom.testkit";
 import { keyboardOutline } from "../designSystem/keyboardFocus.testkit";
 import { KeyboardFocusMode } from "../designSystem/KeyboardFocusMode";
@@ -1403,17 +1403,6 @@ async function markOverText(view: EditorView, selector: string) {
       text: Math.min(...textColors.map((text) => contrast(text, marked))),
     };
   });
-}
-
-/** 색을 차례로 겹쳐 칠한 결과입니다. 반투명한 표시 색을 그 아래 바탕과 합친 색을 구할 때 씁니다. */
-function paint(...colors: string[]) {
-  const context = document.createElement("canvas").getContext("2d")!;
-  for (const color of colors) {
-    context.fillStyle = color;
-    context.fillRect(0, 0, 1, 1);
-  }
-  const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
-  return `rgb(${r}, ${g}, ${b})`;
 }
 
 /** 그림이 그려진 블록마다 첫 노드의 채움 색을 돌려줍니다. */

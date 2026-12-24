@@ -10,7 +10,7 @@ export function WaiterCount({ count, className = "" }: { count: number; classNam
   const description = messages.issue.waitersHint(count);
   return (
     <span
-      className={`shrink-0 font-mono text-xs text-emphasis-60 tabular-nums ${className}`}
+      className={`shrink-0 font-mono text-xs text-emphasis-65 tabular-nums ${className}`}
       data-tooltip={description}
       aria-description={description}
     >

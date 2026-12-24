@@ -87,7 +87,7 @@ function GraphDialog({ scope }: { scope: GraphScope }) {
             >
               {scopeTitle}
             </Link>
-            <span className="text-emphasis-50"> · {messages.graph.scopes[scope.kind]}</span>
+            <span className="text-emphasis-65"> · {messages.graph.scopes[scope.kind]}</span>
           </h1>
           {loading && <Spinner label={messages.common.loading} />}
           <HelpTooltip help={messages.graph.help[scope.kind]} placement="header-end" />

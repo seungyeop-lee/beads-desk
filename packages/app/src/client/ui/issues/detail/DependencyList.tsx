@@ -45,12 +45,12 @@ export function DependencyList({ links, issueHref, edit, actions }: Props) {
               cover={{ href: issueHref(link.id) }}
             >
               <div className="flex h-6 items-center gap-2">
-                <span className="shrink-0 text-xs text-emphasis-50">
+                <span className="shrink-0 text-xs text-emphasis-65">
                   {dependencyLabel(messages, side, link.dependencyType)}
                 </span>
                 <CoveredIssueIdButton
                   issueId={link.id}
-                  className="min-w-0 truncate rounded text-xs text-emphasis-60"
+                  className="min-w-0 truncate rounded text-xs text-emphasis-65"
                 />
                 <span className="grow" />
                 <StatusChip status={link.status} />

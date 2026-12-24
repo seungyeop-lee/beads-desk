@@ -164,7 +164,7 @@ function EntryContent({ entry, title }: { entry: ActivityEntry; title: string })
       <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <time
           dateTime={new Date(entry.at).toISOString()}
-          className="w-12 shrink-0 font-mono text-xs text-emphasis-50 tabular-nums"
+          className="w-12 shrink-0 font-mono text-xs text-emphasis-65 tabular-nums"
         >
           {new Date(entry.at).toLocaleTimeString(locale, {
             hour: "2-digit",
@@ -177,10 +177,10 @@ function EntryContent({ entry, title }: { entry: ActivityEntry; title: string })
         </span>
         <CoveredIssueIdButton
           issueId={entry.issueId}
-          className="shrink-0 rounded text-xs text-emphasis-50"
+          className="shrink-0 rounded text-xs text-emphasis-65"
         />
         <span className="min-w-0 grow basis-60 font-medium wrap-anywhere">{title}</span>
-        {entry.actor && <span className="shrink-0 text-xs text-emphasis-60">{entry.actor}</span>}
+        {entry.actor && <span className="shrink-0 text-xs text-emphasis-65">{entry.actor}</span>}
       </span>
       {entry.text && <p className={DETAIL_TEXT}>{entry.text}</p>}
       {entry.changes.map((change) => (

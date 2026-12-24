@@ -214,7 +214,7 @@ function IssueRow({
   return (
     <tr className="group hover:bg-base-200/60">
       <td>
-        <CopyIssueIdButton issueId={issue.id} short className="rounded text-xs text-emphasis-60" />
+        <CopyIssueIdButton issueId={issue.id} short className="rounded text-xs text-emphasis-65" />
       </td>
       <td className="text-sm @max-[34rem]:hidden">
         <IssueTypeTag issueType={issue.issueType} />
@@ -244,7 +244,7 @@ function IssueRow({
           ) : (
             outline &&
             outline.childCount > 0 && (
-              <span className="ml-2 font-mono text-xs text-emphasis-50 tabular-nums">
+              <span className="ml-2 font-mono text-xs text-emphasis-65 tabular-nums">
                 {messages.issueTable.childCount(outline.childCount)}
               </span>
             )
@@ -294,7 +294,7 @@ function IssueRow({
         </td>
       ) : (
         <td
-          className={`text-right font-mono text-xs tabular-nums ${issue.dependencyCount + issue.dependentCount === 0 ? "text-emphasis-30" : ""}`}
+          className={`text-right font-mono text-xs tabular-nums ${issue.dependencyCount + issue.dependentCount === 0 ? "text-emphasis-65" : ""}`}
           data-tooltip={dependencyDescription}
           aria-description={dependencyDescription}
         >
@@ -303,7 +303,7 @@ function IssueRow({
       )}
       {unblocks !== undefined && (
         <td
-          className={`text-right font-mono text-xs tabular-nums ${unblocks === 0 ? "text-emphasis-30" : ""}`}
+          className={`text-right font-mono text-xs tabular-nums ${unblocks === 0 ? "text-emphasis-65" : ""}`}
           data-tooltip={unblocksDescription}
           aria-description={unblocksDescription}
         >
@@ -324,7 +324,7 @@ function LabelCell({ labels }: { labels: readonly string[] }) {
   if (first === undefined) {
     return (
       <td>
-        <span className="text-sm text-emphasis-50">{messages.common.none}</span>
+        <span className="text-sm text-emphasis-65">{messages.common.none}</span>
       </td>
     );
   }
@@ -335,7 +335,7 @@ function LabelCell({ labels }: { labels: readonly string[] }) {
         {/* 칩은 기본으로 줄어들지 않으므로, 긴 라벨 이름이 +N을 칸 밖으로 밀지 않게 칩만 줄여 말줄임으로 보입니다. */}
         <LabelChip label={first} className="block min-w-0 shrink truncate leading-5" />
         {shown.length > 1 && (
-          <span className="shrink-0 text-xs text-emphasis-60 tabular-nums">
+          <span className="shrink-0 text-xs text-emphasis-65 tabular-nums">
             +{shown.length - 1}
           </span>
         )}

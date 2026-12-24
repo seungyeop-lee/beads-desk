@@ -18,7 +18,7 @@ export function ActivityList({ issue }: { issue: Pick<IssueDetail, "id" | "comme
     <LoadResult
       state={{ data: events, error }}
       loadFailed={(failed) => messages.activity.loadFailed(failed)}
-      waiting={<p className="text-sm text-emphasis-50">{messages.activity.loading}</p>}
+      waiting={<p className="text-sm text-emphasis-65">{messages.activity.loading}</p>}
     >
       {(events) => (
         <ol className="flex flex-col gap-3">

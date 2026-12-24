@@ -29,7 +29,7 @@ export function IssueCard({
   const waiting =
     sections?.gates.reduce((count, gate) => count + Number(isOpenHumanGateLink(gate)), 0) ?? 0;
   const border = waiting
-    ? `${HUMAN_DECISION_TONE} border-lavender-line ring-1 ring-lavender-line aria-[current=true]:outline-2 aria-[current=true]:outline-offset-2 aria-[current=true]:outline-(--tone)`
+    ? `${HUMAN_DECISION_TONE} border-lavender-line ring-1 ring-lavender-line aria-[current=true]:inset-ring-2 aria-[current=true]:inset-ring-(--tone)`
     : "border-base-300 hover:border-base-content/30";
   return (
     // React Flow는 끌기, 선택, 클릭 handler가 없는 노드에 pointer-events: none을 걸므로 카드에서 다시 켭니다.
@@ -46,7 +46,7 @@ export function IssueCard({
     >
       <GraphIssueHeading issue={issue} variant="node" />
       <span
-        className={`text-sm leading-snug wrap-anywhere whitespace-pre-wrap font-medium ${closed ? "text-emphasis-50 line-through" : "text-base-content"}`}
+        className={`text-sm leading-snug wrap-anywhere whitespace-pre-wrap font-medium ${closed ? "text-emphasis-65 line-through" : "text-base-content"}`}
       >
         {issue.title}
       </span>
@@ -69,7 +69,7 @@ export function IssueCard({
         />
       )}
       {plan && (
-        <span className="mt-auto flex items-center gap-1.5 text-emphasis-60">
+        <span className="mt-auto flex items-center gap-1.5 text-emphasis-65">
           {plan.outside && (
             <span
               className="relative"

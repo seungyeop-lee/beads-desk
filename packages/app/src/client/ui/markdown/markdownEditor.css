@@ -179,6 +179,13 @@
   fill: color-mix(in oklab, var(--color-base-content) 65%, transparent);
 }
 
+/* Crepe는 코드 블록의 미리보기 이름표와, 언어 검색 결과가 없다는 안내를 본문색 60%로 그립니다. 앱의 보조 글자 농도로 맞춥니다. */
+.markdown-editor .milkdown .milkdown-code-block .preview-panel .preview-label,
+.markdown-editor .milkdown .milkdown-code-block .language-list-item.no-result {
+  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
+  opacity: 1;
+}
+
 /*
  * 본문 표는 칸 폭이 고정(table-layout: fixed)이라, 줄바꿈 지점이 없는 긴 값이 칸보다 넓으면 옆 칸 글자 위로 넘칩니다.
  * Crepe는 inline code를 inline-block으로 그리는데, ProseMirror가 주는 overflow-wrap: break-word는 그 상자의 최소 폭을 줄이지 않아

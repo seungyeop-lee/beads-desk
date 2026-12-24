@@ -16,7 +16,7 @@ export function HumanDecisionHeading({
     <header className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <IssueTypeTag issueType={issue.issueType} />
-        <CopyIssueIdButton issueId={issue.id} className="rounded text-emphasis-60" />
+        <CopyIssueIdButton issueId={issue.id} className="rounded text-emphasis-65" />
         <Link href={href} scroll={false} className="ml-auto font-medium hover:underline">
           {messages.humanDecisions.openDetail} →
         </Link>

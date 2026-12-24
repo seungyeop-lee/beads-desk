@@ -54,7 +54,7 @@ export function HumanDecisionNoticeToggle() {
           }}
         />
       </label>
-      <p id={hintId} className="text-sm text-emphasis-60">
+      <p id={hintId} className="text-sm text-emphasis-65">
         {hint}
       </p>
       <label className="mt-1.5 flex items-center justify-between gap-3">
@@ -71,7 +71,7 @@ export function HumanDecisionNoticeToggle() {
           }}
         />
       </label>
-      <p id={soundHintId} className="text-sm text-emphasis-60">
+      <p id={soundHintId} className="text-sm text-emphasis-65">
         {messages.settings.humanDecisionNoticeSoundHint}
       </p>
     </div>

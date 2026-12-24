@@ -70,11 +70,11 @@ export function IssueViewTabs({ view, filters, groups, bottleneckCount }: Props)
                 href={tab.href}
                 scroll={false}
                 aria-current={current ? "page" : undefined}
-                className={`flex shrink-0 items-baseline whitespace-nowrap gap-2 border-b-2 px-3 pt-1 pb-2.5 text-sm font-medium transition-colors ${current ? "border-base-content text-base-content" : "border-transparent text-emphasis-60 hover:text-base-content"}`}
+                className={`flex shrink-0 items-baseline whitespace-nowrap gap-2 border-b-2 px-3 pt-1 pb-2.5 text-sm font-medium transition-colors ${current ? "border-base-content text-base-content" : "border-transparent text-emphasis-65 hover:text-base-content"}`}
               >
                 {tab.tone && <span className={`tone-dot ${tab.tone} self-center`} />}
                 <span>{tab.label}</span>
-                <span className="font-mono text-xs font-normal text-emphasis-50 tabular-nums">
+                <span className="font-mono text-xs font-normal text-emphasis-65 tabular-nums">
                   {tab.count}
                 </span>
               </Link>

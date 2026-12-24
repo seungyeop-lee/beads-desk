@@ -14,9 +14,10 @@
  * 단추와 링크의 포커스 외곽선은 Tab으로 포커스를 옮겼을 때만 보입니다.
  * data-keyboard-focus는 KeyboardFocusMode가 켜고 끕니다.
  * 본문 편집기 안의 키보드 포커스 규칙(markdownEditor.css)도 --keyboard-focus-outline을 읽으므로, 두께와 색은 이 변수에서만 바꿉니다.
+ * 외곽선 규칙은 layer 밖에 있어 outline utility보다 우선합니다. 강조 표시를 outline으로 그리면 포커스를 받을 때 사라지므로 ring이나 테두리로 그립니다.
  */
 :root {
-  --keyboard-focus-outline: 2px solid color-mix(in oklab, var(--color-base-content) 35%, #0000);
+  --keyboard-focus-outline: 2px solid var(--color-emphasis-65);
 }
 
 :root:not([data-keyboard-focus]) :focus-visible {
@@ -29,10 +30,10 @@
 }
 
 /*
- * 입력 칸은 포커스되면 외곽선 대신 테두리(기본: 글자색 20%)만 조금 진하게 바꿉니다.
+ * 입력 칸은 포커스되면 외곽선 대신 테두리(기본: 본문색 20%)만 진하게 바꿉니다.
  */
 :is(.input, .textarea, .select):is(:focus, :focus-within, :open) {
-  --input-color: color-mix(in oklab, var(--color-base-content) 45%, #0000);
+  --input-color: var(--color-emphasis-65);
   outline: none;
 }
 

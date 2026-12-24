@@ -66,7 +66,7 @@ export function IssueGroups({
                 onToggle: () => toggle(group.state),
               }}
             >
-              <span className="text-xs text-emphasis-50">
+              <span className="text-xs text-emphasis-65">
                 {messages.workStates.hints[group.state]}
               </span>
             </GroupHeading>

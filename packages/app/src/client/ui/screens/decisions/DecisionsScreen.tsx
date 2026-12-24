@@ -131,7 +131,7 @@ function DecisionRowView({
         <CopyIssueIdButton
           issueId={decision.id}
           short
-          className="rounded text-xs text-emphasis-60"
+          className="rounded text-xs text-emphasis-65"
         />
       </td>
       <td>
@@ -155,13 +155,13 @@ function DecisionRowView({
         <div className="flex flex-col gap-1">
           {supersededBy && (
             <span className="flex items-center gap-2">
-              <span className="text-emphasis-50">{messages.decisions.supersededBy}</span>
+              <span className="text-emphasis-65">{messages.decisions.supersededBy}</span>
               <IssueLinks ids={[supersededBy]} issueHref={issueHref} />
             </span>
           )}
           {supersedes.length > 0 && (
             <span className="flex items-center gap-2">
-              <span className="text-emphasis-50">{messages.decisions.supersedes}</span>
+              <span className="text-emphasis-65">{messages.decisions.supersedes}</span>
               <IssueLinks ids={supersedes} issueHref={issueHref} />
             </span>
           )}

@@ -187,7 +187,7 @@ function IssueDetailPanel({
         leading={
           previous && (
             <Link
-              className="btn btn-ghost btn-sm -ml-3 gap-1 px-2 font-mono text-xs font-normal text-emphasis-60"
+              className="btn btn-ghost btn-sm -ml-3 gap-1 px-2 font-mono text-xs font-normal text-emphasis-65"
               href={detailHref(previous)}
               scroll={false}
               aria-label={messages.issueDetail.backTo(previous.issue)}

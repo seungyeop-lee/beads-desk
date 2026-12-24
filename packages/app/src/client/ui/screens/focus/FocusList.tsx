@@ -82,10 +82,10 @@ type FocusEmptyProps = {
 export function FocusEmpty({ message, detail, className = "" }: FocusEmptyProps) {
   return (
     <p
-      className={`surface flex flex-col items-center justify-center gap-1 px-4 py-3 text-center text-xs text-emphasis-60 ${className}`}
+      className={`surface flex flex-col items-center justify-center gap-1 px-4 py-3 text-center text-xs text-emphasis-65 ${className}`}
     >
       {message}
-      {detail && <span className="text-emphasis-50">{detail}</span>}
+      {detail && <span className="text-emphasis-65">{detail}</span>}
     </p>
   );
 }

@@ -96,7 +96,7 @@ export function IssuePicker({ label, placeholder, disabled, onPick, exclude, ran
         ) : data === null ? (
           <Spinner className="m-2" label={messages.common.loading} />
         ) : matches.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-emphasis-50">{messages.issuePicker.empty}</p>
+          <p className="px-3 py-2 text-xs text-emphasis-65">{messages.issuePicker.empty}</p>
         ) : (
           matches.map((issue, index) => (
             <div
@@ -115,7 +115,7 @@ export function IssuePicker({ label, placeholder, disabled, onPick, exclude, ran
               onPointerMove={() => setActive(index)}
             >
               <span className={`tone-dot ${typeTone(issue.issueType)}`} />
-              <span className="shrink-0 font-mono text-xs text-emphasis-60">{issue.id}</span>
+              <span className="shrink-0 font-mono text-xs text-emphasis-65">{issue.id}</span>
               <span className="min-w-0 grow truncate">{issue.title}</span>
               <StatusChip status={issue.status} />
             </div>

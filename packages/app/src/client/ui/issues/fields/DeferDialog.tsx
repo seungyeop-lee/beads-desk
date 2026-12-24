@@ -52,7 +52,7 @@ function DeferDialog({ request }: { request: DialogRequest<Deferral> }) {
       subtitle={
         <CopyIssueIdButton
           issueId={request.issueId}
-          className="self-start rounded text-xs text-emphasis-60"
+          className="self-start rounded text-xs text-emphasis-65"
         />
       }
     >
@@ -82,7 +82,7 @@ function DeferDialog({ request }: { request: DialogRequest<Deferral> }) {
             value={date}
             onChange={(event) => setDate(event.target.value)}
           />
-          <span className="text-xs text-emphasis-60">{messages.deferral.dateHint}</span>
+          <span className="text-xs text-emphasis-65">{messages.deferral.dateHint}</span>
         </label>
       )}
       <label className="flex flex-col gap-1.5">

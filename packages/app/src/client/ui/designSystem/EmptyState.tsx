@@ -5,8 +5,8 @@ type Props = {
 };
 
 const variants = {
-  screen: "py-14 text-emphasis-50",
-  graph: "px-6 py-10 text-emphasis-60",
+  screen: "py-14 text-emphasis-65",
+  graph: "px-6 py-10 text-emphasis-65",
 };
 
 export function EmptyState({ message, variant = "screen", className = "" }: Props) {

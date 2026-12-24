@@ -94,7 +94,7 @@ function FolderTrail({ base, trail }: { base: string; trail: FolderTrailStep[] }
   const messages = useMessages();
   return (
     <nav aria-label={messages.localFolder.trail}>
-      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-emphasis-60">
+      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-emphasis-65">
         {trail.map((step, index) => {
           const label = index === 0 ? step.path : step.name;
           return (
@@ -146,7 +146,7 @@ function EntryName({ entry, base }: { entry: LocalFolderEntry; base: string }) {
   const messages = useMessages();
   if (entry.kind === "blocked") {
     return (
-      <span className="flex flex-wrap items-center gap-2 text-emphasis-60">
+      <span className="flex flex-wrap items-center gap-2 text-emphasis-65">
         {entry.name}
         <span
           className="chip tone-none"

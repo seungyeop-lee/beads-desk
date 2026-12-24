@@ -265,7 +265,7 @@ function GraphControls({
 }
 
 /**
- * 열마다 위에 단계 이름을 둡니다. 끝난 단계는 흐리게, 진행 중인 단계는 강조해 보입니다. 노드와 함께 끌리고 확대됩니다.
+ * 열마다 위에 단계 이름을 둡니다. 진행 중인 단계만 본문색으로 강조해 보입니다. 노드와 함께 끌리고 확대됩니다.
  * columns는 배치 결과의 열 좌표이고, 단계 번호는 gate를 뺀 열 번호와 같습니다.
  */
 function StageLabels({
@@ -282,7 +282,7 @@ function StageLabels({
         const name = messages.graph.stage(stage + 1);
         const [tone, label] =
           current === null || stage < current
-            ? ["text-emphasis-40", `${name} · ${messages.graph.stageDone}`]
+            ? ["text-emphasis-65", `${name} · ${messages.graph.stageDone}`]
             : stage === current
               ? ["text-primary", `${name} · ${messages.graph.stageCurrent}`]
               : ["text-emphasis-70", name];

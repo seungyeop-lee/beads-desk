@@ -92,7 +92,7 @@ export function IssuesScreen() {
       <WriteErrorAlert writes={writes} />
 
       {issues && bottleneckView && (
-        <p className="px-1 text-xs text-emphasis-60">
+        <p className="px-1 text-xs text-emphasis-65">
           {messages.focus.bottlenecks.order(BOTTLENECK_ORDER)}
         </p>
       )}

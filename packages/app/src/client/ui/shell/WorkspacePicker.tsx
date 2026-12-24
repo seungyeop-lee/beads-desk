@@ -44,7 +44,7 @@ export function WorkspacePicker() {
   if (data.workspaces.length <= 1) {
     return (
       <span
-        className="flex min-w-0 max-w-48 items-center gap-1.5 text-sm text-emphasis-60"
+        className="flex min-w-0 max-w-48 items-center gap-1.5 text-sm text-emphasis-65"
         data-tooltip={currentRoot}
         aria-description={currentRoot}
       >

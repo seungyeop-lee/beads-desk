@@ -84,7 +84,7 @@ export function EpicDescendants({
       )}
       {error && <ErrorAlert>{messages.epics.childrenLoadFailed(error)}</ErrorAlert>}
       {!descendants && !error && (
-        <span className="flex items-center gap-2 text-sm text-emphasis-60">
+        <span className="flex items-center gap-2 text-sm text-emphasis-65">
           <Spinner size="sm" />
           {messages.epics.childrenLoading}
         </span>

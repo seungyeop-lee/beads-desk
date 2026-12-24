@@ -41,7 +41,7 @@ function CloseReasonDialog({ request }: { request: DialogRequest<string> }) {
       subtitle={
         <CopyIssueIdButton
           issueId={request.issueId}
-          className="self-start rounded text-xs text-emphasis-60"
+          className="self-start rounded text-xs text-emphasis-65"
         />
       }
     >

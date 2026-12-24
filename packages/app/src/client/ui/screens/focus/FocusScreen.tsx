@@ -332,7 +332,7 @@ function EpicProgressRow({
           <span className="min-w-0 grow truncate font-medium">
             {epic.title || messages.common.untitled}
           </span>
-          <span className="font-mono text-xs text-emphasis-60 tabular-nums">
+          <span className="font-mono text-xs text-emphasis-65 tabular-nums">
             {closedChildren}/{totalChildren}
           </span>
         </span>
@@ -420,8 +420,8 @@ function DeadlineGroupList({
     <section aria-label={title} className="flex flex-col">
       <h3 className="flex flex-wrap items-baseline gap-x-2 px-4 py-2.5 text-xs font-semibold">
         {title}
-        <span className="font-normal text-emphasis-60">{basis}</span>
-        <span className="font-mono font-normal text-emphasis-50 tabular-nums">{issues.length}</span>
+        <span className="font-normal text-emphasis-65">{basis}</span>
+        <span className="font-mono font-normal text-emphasis-65 tabular-nums">{issues.length}</span>
         <span className="ml-auto font-normal">{action}</span>
       </h3>
       <ul className="flex flex-col divide-y divide-base-300 border-t border-base-300">
@@ -475,7 +475,7 @@ function FocusRow({ issue, href, waiters, showAssignee, due, waitingOn, stacked 
     <CoveredIssueIdButton
       issueId={issue.id}
       short
-      className="ml-auto min-w-8 shrink-0 rounded text-right text-xs whitespace-nowrap text-emphasis-50"
+      className="ml-auto min-w-8 shrink-0 rounded text-right text-xs whitespace-nowrap text-emphasis-65"
     />
   );
   const signals = (
@@ -486,7 +486,7 @@ function FocusRow({ issue, href, waiters, showAssignee, due, waitingOn, stacked 
           칸 폭을 고정하면 우선순위와 멀어지고 제목이 쓸 폭이 줄어들므로, 글자와 아이콘만큼만 차지하게 둡니다. */}
       {showAssignee && (
         <span
-          className="relative flex max-w-36 shrink-0 items-center gap-0.5 text-xs text-emphasis-60"
+          className="relative flex max-w-36 shrink-0 items-center gap-0.5 text-xs text-emphasis-65"
           data-tooltip={assigneeDescription}
           aria-description={assigneeDescription}
         >
@@ -498,7 +498,7 @@ function FocusRow({ issue, href, waiters, showAssignee, due, waitingOn, stacked 
       {issue.priority !== null && <PriorityChip priority={issue.priority} />}
       {due && (
         <span
-          className={`shrink-0 text-xs tabular-nums ${due.overdue ? "font-semibold text-error" : "text-emphasis-60"}`}
+          className={`shrink-0 text-xs tabular-nums ${due.overdue ? "font-semibold text-error" : "text-emphasis-65"}`}
         >
           <span className="sr-only">{messages.issue.dueAt}</span>
           {dueAtLabel(locale, due.at)}

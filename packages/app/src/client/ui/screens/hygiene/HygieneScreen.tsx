@@ -194,7 +194,7 @@ function HygieneCard({ className, title, hint, empty, action, children }: CardPr
             count={children?.length}
             variant="bare"
           />
-          <p className="text-xs text-emphasis-60">{hint}</p>
+          <p className="text-xs text-emphasis-65">{hint}</p>
         </div>
         {action}
       </div>
@@ -222,10 +222,10 @@ function IssueRow({ issue, href, detail }: { issue: IssueRef; href: string; deta
         <span className="w-full font-medium wrap-anywhere">{title}</span>
         <CoveredIssueIdButton
           issueId={issue.id}
-          className="shrink-0 rounded text-xs text-emphasis-50"
+          className="shrink-0 rounded text-xs text-emphasis-65"
         />
       </span>
-      {detail && <span className="text-xs wrap-anywhere text-emphasis-60">{detail}</span>}
+      {detail && <span className="text-xs wrap-anywhere text-emphasis-65">{detail}</span>}
     </CoveredIssueRow>
   );
 }

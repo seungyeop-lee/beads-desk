@@ -15,7 +15,7 @@ export function GraphIssueHeading({
   const messages = useMessages();
   const state = workState(issue);
   return (
-    <span className="flex items-center gap-1.5 text-emphasis-60">
+    <span className="flex items-center gap-1.5 text-emphasis-65">
       <IssueTypeTag issueType={issue.issueType} />
       <span aria-hidden>·</span>
       <span className={`tone-dot ${workStateTone(state)}`} />

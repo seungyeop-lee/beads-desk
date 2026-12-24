@@ -194,7 +194,7 @@ function PendingRow({
         )}
         <CoveredIssueIdButton
           issueId={issue.id}
-          className="ml-auto max-w-full shrink-0 rounded text-right text-xs text-emphasis-50 wrap-anywhere"
+          className="ml-auto max-w-full shrink-0 rounded text-right text-xs text-emphasis-65 wrap-anywhere"
         />
       </span>
       {item.kind === "gate" && <FirstBlockedLine blocks={item.summary.blocks} />}
@@ -221,7 +221,7 @@ function SelectedDecision({ question }: { question: Issue }) {
               <MarkdownEditor readOnly openAddress={tabMarkdownUrl} value={issue.description} />
             </div>
           ) : (
-            <p className="text-sm text-emphasis-50">{messages.humanDecisions.noDescription}</p>
+            <p className="text-sm text-emphasis-65">{messages.humanDecisions.noDescription}</p>
           )}
           <WriteErrorAlert writes={writes} />
           {/* 응답 패널은 상세가 아니라 목록의 이슈로 보일지 정합니다. 패널이 사라질 때 응답·닫기 알림이 뜨므로, 상세 조회가 먼저 끝나 닫힌 상태를 받아도 목록에서 행이 빠질 때까지 패널을 남겨 둡니다. */}

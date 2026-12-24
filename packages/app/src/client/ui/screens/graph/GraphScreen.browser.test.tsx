@@ -1424,7 +1424,7 @@ test("에픽 순서 보기는 열마다 단계 이름과 진행 요약을 보이
 const LONG_PLAN_TITLE =
   "에픽 안의 다른 이슈와 선후 관계가 없는 긴 제목도 목록에서 마지막 글자까지 빠짐없이 확인하고 독립적으로 작업을 진행할 수 있도록 표시합니다";
 
-test("선후 관계 없음 목록과 그래프 노드는 긴 제목을 끝까지 보이고 짧은 ID를 복사 단추로 보이며, 목록은 대기 수를 보이고 닫힌 이슈 행을 흐리게 그린다", async () => {
+test("선후 관계 없음 목록과 그래프 노드는 긴 제목을 끝까지 보이고 짧은 ID를 복사 단추로 보이며, 목록은 대기 수를 보인다", async () => {
   await page.viewport(1440, 900);
   const screen = await renderGraph(
     "epic",
@@ -1435,7 +1435,6 @@ test("선후 관계 없음 목록과 그래프 노드는 긴 제목을 끝까지
         "long-first": { title: LONG_PLAN_TITLE, parent: "long-epic", status: "closed" },
         "long-second": { title: "연결된 다음 작업", parent: "long-epic" },
         "long-alone": { title: LONG_PLAN_TITLE, parent: "long-epic" },
-        "long-closed": { title: "완료한 독립 작업", parent: "long-epic", status: "closed" },
         "long-outside": { title: "에픽 밖에서 기다리는 작업", blockedBy: ["long-alone"] },
       },
       [
@@ -1456,8 +1455,6 @@ test("선후 관계 없음 목록과 그래프 노드는 긴 제목을 끝까지
   expect((copyButton(panel, "long-alone").element() as HTMLElement).innerText).toBe(
     shortIssueId("long-alone"),
   );
-  const closedRow = panel.getByRole("link", { name: /완료한 독립 작업/ }).element().parentElement!;
-  expect(getComputedStyle(closedRow).opacity).toBe("0.5");
 
   const canvas = screen.getByRole("region", { name: "의존 그래프" });
   const node = canvas.getByRole("link", { name: new RegExp(LONG_PLAN_TITLE) });

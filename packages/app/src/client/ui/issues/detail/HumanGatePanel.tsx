@@ -77,7 +77,7 @@ function HumanGateItem({
       <div className="flex items-baseline gap-2">
         <CopyIssueIdButton
           issueId={link.id}
-          className="shrink-0 rounded text-xs text-emphasis-60"
+          className="shrink-0 rounded text-xs text-emphasis-65"
         />
         <Link href={issueHref(link.id)} scroll={false} className="font-semibold hover:underline">
           {link.title || messages.common.untitled}

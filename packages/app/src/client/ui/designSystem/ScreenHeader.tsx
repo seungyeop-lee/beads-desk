@@ -31,7 +31,7 @@ export function ScreenHeader({ title, tone, count, loading, help, children }: Pr
         </h1>
         {help && <HelpTooltip help={help} />}
         {count !== undefined && (
-          <span id={countId} className="font-mono text-sm text-emphasis-50 tabular-nums">
+          <span id={countId} className="font-mono text-sm text-emphasis-65 tabular-nums">
             {count}
           </span>
         )}

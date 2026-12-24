@@ -183,14 +183,14 @@ function BoardCard({ issue, column, href, gateTitles }: CardProps) {
       <span className="leading-snug font-medium break-words">{title}</span>
       {/* 보드는 막는 이슈를 id로만 보이고, 열린 human gate만 사람 확인 기다림 표시와 gate 제목으로 보입니다. */}
       <BoardBlockerLine blockers={blockersOf(issue.blockedBy ?? [], gateTitles, () => undefined)} />
-      <span className="flex flex-wrap items-center gap-2 text-xs text-emphasis-60">
+      <span className="flex flex-wrap items-center gap-2 text-xs text-emphasis-65">
         <IssueTypeTag issueType={issue.issueType} />
         <HumanDecisionChip issue={issue} />
         {issue.priority !== null && <PriorityChip priority={issue.priority} />}
         <CoveredIssueIdButton
           issueId={issue.id}
           short
-          className="ml-auto rounded text-emphasis-50"
+          className="ml-auto rounded text-emphasis-65"
         />
       </span>
     </CoveredIssueRow>

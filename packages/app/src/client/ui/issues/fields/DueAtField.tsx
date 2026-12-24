@@ -56,7 +56,7 @@ export function DueAtField({ value, onSave }: Props) {
         }
       >
         {shown === null ? (
-          <span className="text-emphasis-50">{messages.common.none}</span>
+          <span className="text-emphasis-65">{messages.common.none}</span>
         ) : (
           dueAtLabel(locale, shown)
         )}
@@ -101,7 +101,7 @@ export function DueAtField({ value, onSave }: Props) {
           onChange={(event) => setDraft({ ...draft, time: event.target.value })}
         />
       </span>
-      <span id={timeHintId} className="text-xs text-emphasis-60">
+      <span id={timeHintId} className="text-xs text-emphasis-65">
         {messages.dueAt.timeHint}
       </span>
       <span className="flex flex-wrap gap-1">

@@ -27,7 +27,7 @@ export function GroupHeading({
   disclosure,
 }: Props) {
   const countLabel = count !== undefined && (
-    <span className="font-mono text-xs font-normal text-emphasis-50">{count}</span>
+    <span className="font-mono text-xs font-normal text-emphasis-65">{count}</span>
   );
   if (disclosure) {
     return (

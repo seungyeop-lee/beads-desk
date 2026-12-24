@@ -54,7 +54,7 @@ function Collapsible() {
         onToggle: () => setExpanded(!expanded),
       }}
     >
-      <span className="text-xs text-emphasis-50">
+      <span className="text-xs text-emphasis-65">
         여러 작업의 현재 상태와 다음에 할 일을 설명하는 긴 안내 문구입니다.
       </span>
     </GroupHeading>

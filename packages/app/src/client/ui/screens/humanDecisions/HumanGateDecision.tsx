@@ -75,10 +75,10 @@ function PreviousGateFeedback({ gateId }: { gateId: string }) {
                   </h4>
                   <CopyIssueIdButton
                     issueId={gate.id}
-                    className="rounded text-xs text-emphasis-50"
+                    className="rounded text-xs text-emphasis-65"
                   />
                   {gate.closedAt !== null && (
-                    <span className="text-xs text-emphasis-60">
+                    <span className="text-xs text-emphasis-65">
                       {messages.humanGate.roundClosed(formatTime(locale, gate.closedAt))}
                     </span>
                   )}
@@ -97,7 +97,7 @@ function PreviousGateFeedback({ gateId }: { gateId: string }) {
                 <CommentTimeline comments={comments} />
               ) : (
                 closeReason && (
-                  <p className="text-emphasis-60">
+                  <p className="text-emphasis-65">
                     {messages.issueDetail.closeReason}: {closeReason}
                   </p>
                 )
@@ -115,7 +115,7 @@ function BlockedIssues({ blocks }: { blocks: Issue[] }) {
   const messages = useMessages();
   const [only] = blocks;
   if (!only) {
-    return <p className="text-emphasis-60">{messages.humanGate.noBlocks}</p>;
+    return <p className="text-emphasis-65">{messages.humanGate.noBlocks}</p>;
   }
   if (blocks.length === 1) {
     return (
@@ -127,7 +127,7 @@ function BlockedIssues({ blocks }: { blocks: Issue[] }) {
   }
   return (
     <>
-      <p className="text-emphasis-60">{messages.humanGate.manyBlocks(blocks.length)}</p>
+      <p className="text-emphasis-65">{messages.humanGate.manyBlocks(blocks.length)}</p>
       <ul className="flex flex-col divide-y divide-base-300 rounded-box border border-base-300">
         {blocks.map((issue) => (
           <li key={issue.id} className="px-4 py-2">
@@ -154,7 +154,7 @@ function BlockedIssueLine({ issue }: { issue: Issue }) {
       >
         {issue.title || messages.common.untitled}
       </Link>
-      <CopyIssueIdButton issueId={issue.id} className="shrink-0 rounded text-xs text-emphasis-50" />
+      <CopyIssueIdButton issueId={issue.id} className="shrink-0 rounded text-xs text-emphasis-65" />
     </div>
   );
 }
@@ -172,7 +172,7 @@ function BlockedIssueDescription({ issueId }: { issueId: string }) {
         issue.description ? (
           <MarkdownEditor readOnly openAddress={tabMarkdownUrl} value={issue.description} />
         ) : (
-          <p className="text-emphasis-50">{messages.humanDecisions.noDescription}</p>
+          <p className="text-emphasis-65">{messages.humanDecisions.noDescription}</p>
         )
       }
     </LoadResult>

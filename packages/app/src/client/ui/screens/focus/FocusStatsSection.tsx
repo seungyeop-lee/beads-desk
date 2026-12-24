@@ -99,7 +99,7 @@ function ThroughputChart({ daily }: { daily: DailyFlow[] }) {
     <div className="surface col-span-2 flex min-h-44 flex-col gap-1 px-4 pt-3 pb-1">
       <h3 className="flex items-center gap-3 text-sm font-semibold">
         {text.throughput}
-        <span className="ml-auto flex gap-3 text-xs font-normal text-emphasis-60">
+        <span className="ml-auto flex gap-3 text-xs font-normal text-emphasis-65">
           {FLOW_SERIES.map((series) => (
             <span key={series} className="flex items-center gap-1.5">
               <span className={`flow-swatch flow-${series}`} />
@@ -120,7 +120,7 @@ function ThroughputChart({ daily }: { daily: DailyFlow[] }) {
             dataKey="label"
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+            tick={{ fontSize: 11, fill: "var(--color-emphasis-65)" }}
           />
           <YAxis
             allowDecimals={false}
@@ -129,7 +129,7 @@ function ThroughputChart({ daily }: { daily: DailyFlow[] }) {
             width={28}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+            tick={{ fontSize: 11, fill: "var(--color-emphasis-65)" }}
           />
           <Tooltip
             cursor={{ fill: "var(--color-base-200)" }}
@@ -175,15 +175,15 @@ function Duration({ label, stat }: { label: string; stat: DurationStat }) {
   const text = useMessages().focus.stats;
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-xs text-emphasis-60">{label}</span>
+      <span className="text-xs text-emphasis-65">{label}</span>
       {stat.median === null ? (
-        <span className="text-xs text-emphasis-50">{text.noDuration}</span>
+        <span className="text-xs text-emphasis-65">{text.noDuration}</span>
       ) : (
         <span className="flex items-baseline gap-2">
           <span className="font-mono text-xl font-bold tabular-nums">
             {formatDuration(text, stat.median)}
           </span>
-          <span className="text-xs text-emphasis-50">{text.durationBasis(stat.count)}</span>
+          <span className="text-xs text-emphasis-65">{text.durationBasis(stat.count)}</span>
         </span>
       )}
     </div>
@@ -235,7 +235,7 @@ function OpenDistribution({ openBy }: { openBy: FocusStats["openBy"] }) {
       {rows.map(({ label, segments }) => (
         <div key={label} className="flex flex-col gap-1">
           <span className="flex gap-2 text-xs">
-            <span className="shrink-0 text-emphasis-60">{label}</span>
+            <span className="shrink-0 text-emphasis-65">{label}</span>
             <span className="truncate">
               {segments.length === 0
                 ? messages.common.none

@@ -160,7 +160,7 @@ export function NewIssueDialog({ create, pending, error, onClose, fixedParent }:
           </div>
         </div>
         <div className="flex items-center gap-2 border-t border-base-300 bg-base-200/50 px-7 py-4">
-          <span className="text-xs text-emphasis-40">{messages.newIssue.submitHint}</span>
+          <span className="text-xs text-emphasis-65">{messages.newIssue.submitHint}</span>
           <button
             type="button"
             className="btn btn-ghost ml-auto"

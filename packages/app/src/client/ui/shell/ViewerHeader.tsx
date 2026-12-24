@@ -16,14 +16,14 @@ export function ViewerHeader({ viewer }: { viewer: keyof Messages["shell"]["view
     <header className="sticky top-0 z-20 shrink-0 border-b border-base-300 bg-base-100/85 backdrop-blur">
       <div className="content-width flex h-14 min-w-0 items-center gap-2.5 px-4 sm:px-8">
         <AppLogo />
-        <span className="text-emphasis-50" aria-hidden="true">
+        <span className="text-emphasis-65" aria-hidden="true">
           ·
         </span>
         <span className="shrink-0 text-sm font-medium">{messages.shell.viewers[viewer]}</span>
-        <span className="text-emphasis-50" aria-hidden="true">
+        <span className="text-emphasis-65" aria-hidden="true">
           ·
         </span>
-        <span className="min-w-0 truncate text-sm text-emphasis-60">{workspace}</span>
+        <span className="min-w-0 truncate text-sm text-emphasis-65">{workspace}</span>
       </div>
     </header>
   );

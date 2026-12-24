@@ -30,7 +30,7 @@ export function DateRangeFields({
         value={range.from ?? ""}
         onChange={(event) => onChange({ ...range, from: event.target.value || null })}
       />
-      <span className="text-emphasis-40">~</span>
+      <span className="text-emphasis-65">~</span>
       <input
         type="date"
         className="input input-sm w-36 rounded-full"
