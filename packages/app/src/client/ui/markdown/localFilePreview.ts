@@ -80,6 +80,13 @@ export function localFilePreview(
     showToggle(button, from, previewKey.getState(view.state)!);
     return button;
   };
+  /** 버튼 앞뒤의 줄바꿈을 markdownEditor.css가 정할 수 있게 버튼을 감싼 요소입니다. */
+  const toggleAnchor = (view: EditorView, from: number) => {
+    const anchor = document.createElement("span");
+    anchor.className = "file-preview-toggle-anchor";
+    anchor.append(toggleButton(view, from));
+    return anchor;
+  };
 
   return new Plugin({
     key: previewKey,
@@ -107,13 +114,13 @@ export function localFilePreview(
         return DecorationSet.create(
           state.doc,
           links.flatMap((link, order) => {
-            const toggle = Decoration.widget(link.to, (view) => toggleButton(view, link.from), {
+            const toggle = Decoration.widget(link.to, (view) => toggleAnchor(view, link.from), {
               side: 1,
               marks: [],
               key: `toggle-${link.from}`,
               stopEvent: () => true,
               ignoreSelection: true,
-              destroy: (button) => toggles.delete(button as HTMLButtonElement),
+              destroy: (anchor) => toggles.delete(anchor.firstChild as HTMLButtonElement),
             });
             if (!expanded.has(link.from)) return [toggle];
             // 같은 블록 아래의 내용은 side 순서로 놓이므로, 링크 순서를 side로 줍니다.

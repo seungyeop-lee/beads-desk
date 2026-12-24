@@ -68,7 +68,7 @@ function PreviousGateFeedback({ gateId }: { gateId: string }) {
             >
               <header className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <h4 className="font-medium">
+                  <h4 className="font-medium in-[:lang(ko)]:wrap-anywhere">
                     <Link href={issueHref(gate.id)} scroll={false} className="hover:underline">
                       {gate.title || messages.common.untitled}
                     </Link>

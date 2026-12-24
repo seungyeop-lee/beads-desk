@@ -74,12 +74,16 @@ function HumanGateItem({
   const reason = gate ? humanGateReason(gate.description) : "";
   return (
     <section aria-label={link.title} className="flex flex-col gap-4 border-t border-base-300 pt-4">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-baseline gap-x-2 in-[:lang(ko)]:flex-wrap">
         <CopyIssueIdButton
           issueId={link.id}
           className="shrink-0 rounded text-xs text-emphasis-65"
         />
-        <Link href={issueHref(link.id)} scroll={false} className="font-semibold hover:underline">
+        <Link
+          href={issueHref(link.id)}
+          scroll={false}
+          className="font-semibold in-[:lang(ko)]:wrap-anywhere hover:underline"
+        >
           {link.title || messages.common.untitled}
         </Link>
       </div>

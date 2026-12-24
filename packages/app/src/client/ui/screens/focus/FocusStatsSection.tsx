@@ -179,7 +179,8 @@ function Duration({ label, stat }: { label: string; stat: DurationStat }) {
       {stat.median === null ? (
         <span className="text-xs text-emphasis-65">{text.noDuration}</span>
       ) : (
-        <span className="flex items-baseline gap-2">
+        // 한국어는 어절을 나누지 않아 좁은 카드에서 기준 안내가 값 옆에 다 들어가지 않으므로, 안내를 다음 줄로 내립니다.
+        <span className="flex items-baseline gap-x-2 in-[:lang(ko)]:flex-wrap">
           <span className="font-mono text-xl font-bold tabular-nums">
             {formatDuration(text, stat.median)}
           </span>

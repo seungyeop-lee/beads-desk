@@ -27,9 +27,10 @@ export function WorkspaceSelectScreen({ choices }: { choices: WorkspaceChoice[] 
               className="surface flex min-w-0 items-center gap-3 px-4 py-3 transition hover:shadow-sm"
             >
               <FolderIcon width={17} height={17} className="shrink-0 text-emphasis-60" />
-              <span className="font-semibold">{slug}</span>
+              <span className="font-semibold in-[:lang(ko)]:wrap-anywhere">{slug}</span>
+              {/* 한국어 화면에서는 이름의 최소 폭이 글자 하나까지 줄어드므로, 경로가 남는 폭만 차지하게 해 이름이 먼저 줄어들지 않게 합니다. */}
               <span
-                className="min-w-0 truncate text-sm text-emphasis-65"
+                className="min-w-0 in-[:lang(ko)]:flex-1 truncate text-sm text-emphasis-65"
                 data-tooltip={root}
                 aria-description={root}
               >

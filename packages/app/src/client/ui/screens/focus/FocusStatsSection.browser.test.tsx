@@ -4,6 +4,7 @@ import { render } from "vitest-browser-react";
 import { focusStats } from "@/client/modules/focus/domain/focusStats";
 import { enMessages } from "@/client/modules/locale/domain/enMessages";
 import { koMessages as messages } from "@/client/modules/locale/domain/koMessages";
+import { brokenWords, textRight } from "@/client/ui/designSystem/lineBreak.testkit";
 import { LocaleProvider } from "@/client/ui/locale/LocaleProvider";
 import { FocusStatsSection } from "./FocusStatsSection";
 
@@ -88,4 +89,24 @@ test("오른쪽 끝 차트 안내는 짧은 계열명과 값을 한 줄씩 읽�
   }
   const surface = tooltip.element();
   expect(surface.scrollWidth).toBeLessThanOrEqual(surface.clientWidth);
+});
+
+test("360px 창에서 처리 시간의 중앙값과 기준 안내가 카드 밖으로 넘치지 않는다", async () => {
+  await page.viewport(360, 900);
+  const HOUR = 60 * 60 * 1000;
+  const duration = { median: 45.5 * HOUR, count: 10 };
+  const screen = await render(
+    <LocaleProvider locale="ko">
+      <div style={{ width: 281 }}>
+        <FocusStatsSection
+          stats={{ ...focusStats([], [], Date.now()), cycleTime: duration, leadTime: duration }}
+        />
+      </div>
+    </LocaleProvider>,
+  );
+  for (const basis of screen.getByText(messages.focus.stats.durationBasis(10)).elements()) {
+    const card = basis.closest(".surface")!;
+    expect(textRight(basis)).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+    expect(brokenWords(basis)).toEqual([]);
+  }
 });

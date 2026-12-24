@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { saveDiffWrapPreference } from "@/client/infra/localFiles/diffWrapPreferenceStore";
 import { koMessages as messages } from "@/client/modules/locale/domain/koMessages";
+import { characterPositions } from "@/client/ui/designSystem/lineBreak.testkit";
 import { LocaleProvider } from "@/client/ui/locale/LocaleProvider";
 import { ViewerLayoutFixture } from "@/client/ui/shell/AppLayoutFixture.testkit";
 import { LOCAL_FILES_PATH } from "@/shared/contract/localFiles";
@@ -452,4 +453,17 @@ test("파일 diff로 나눌 수 없는 .diff는 트리 없이 줄 부호에 따�
   expect(getComputedStyle(added).color).not.toBe(getComputedStyle(removed).color);
   await expect.element(fileTree()).not.toBeInTheDocument();
   await expect.element(page.getByRole("button", { name: text.wrap })).not.toBeInTheDocument();
+});
+
+test("파일 경로와 줄바꿈한 diff의 줄바꿈은 한국어 화면에서도 영어 화면과 같다", async () => {
+  const sentence = "저장한 데이터를 다시 읽어 화면에 표시하는 명령을 추가합니다. ".repeat(12);
+  const file = `문서/${"저장한 데이터를 다시 읽는 방법 ".repeat(12)}.md`;
+  serve(fileDiff(file, [`+${sentence}`]).join("\n"));
+  await openScreen();
+  await expect.element(changes().getByRole("group")).toBeVisible();
+  const screen = changes().element();
+
+  const korean = characterPositions(screen);
+  document.documentElement.lang = "en";
+  expect(korean).toEqual(characterPositions(screen));
 });

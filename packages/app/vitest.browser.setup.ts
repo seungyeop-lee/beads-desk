@@ -21,6 +21,20 @@ beforeEach(async () => {
   await commands.movePointerOffPage();
 });
 
+// 앱의 layout은 고른 언어를 html의 lang에 적고, base.css는 그 값으로 줄바꿈과 글꼴을 정합니다.
+// 컴포넌트 테스트는 layout을 그리지 않으므로, LocaleProvider가 받은 언어를 html의 lang에도 적어 실제 화면과 같은 배치로 검사합니다.
+vi.mock("@/client/ui/locale/LocaleProvider", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("./src/client/ui/locale/LocaleProvider.tsx")>();
+  return {
+    ...original,
+    LocaleProvider: (props: Parameters<typeof original.LocaleProvider>[0]) => {
+      document.documentElement.lang = props.locale;
+      return original.LocaleProvider(props);
+    },
+  };
+});
+
 // AppLayoutFixture가 그리는 AppHeader는 서버에서 판단 기다림 개수와 workspace 목록을 읽고 변경 알림을 구독합니다.
 // 컴포넌트 테스트에는 서버가 없으므로 모든 테스트 파일에서 이 hook들을 고정 값으로 바꿉니다.
 // 테스트 파일에서 같은 module을 vi.mock하면 그 테스트 파일에서는 테스트 파일의 값을 씁니다.

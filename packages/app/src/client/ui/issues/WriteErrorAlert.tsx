@@ -11,7 +11,7 @@ export function WriteErrorAlert({
   if (!writes.error) return null;
   return (
     <div role="alert" className="alert alert-error alert-soft">
-      <span className="whitespace-pre-wrap">{writes.error}</span>
+      <span className="in-[:lang(ko)]:wrap-anywhere whitespace-pre-wrap">{writes.error}</span>
       <button type="button" className="btn btn-ghost btn-xs" onClick={writes.dismissError}>
         {messages.common.close}
       </button>

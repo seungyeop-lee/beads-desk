@@ -21,10 +21,10 @@ export function ScreenHeader({ title, tone, count, loading, help, children }: Pr
   const countId = useId();
   return (
     <header className="@container flex flex-wrap items-end gap-x-6 gap-y-3 pt-4">
-      <div className="relative flex min-w-0 items-center gap-3">
+      <div className="relative flex min-w-0 items-center gap-x-3 in-[:lang(ko)]:flex-wrap">
         {tone && <span className={`tone-dot ${tone} size-3`} />}
         <h1
-          className="text-2xl font-bold tracking-tight"
+          className="text-2xl font-bold tracking-tight in-[:lang(ko)]:wrap-anywhere"
           aria-describedby={count !== undefined ? countId : undefined}
         >
           {title}

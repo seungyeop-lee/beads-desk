@@ -199,6 +199,27 @@
 }
 
 /*
+ * 한국어 화면에서는 inline code나 파일 펼치기 버튼과 그 뒤에 붙여 쓴 조사(`bd ready`를)를 한 줄에 둡니다.
+ * 브라우저는 word-break와 관계없이 inline-block의 앞뒤에서 줄을 바꿀 수 있습니다. 그래서 Crepe가 inline-block으로 그리는 code는
+ * inline으로 바꾸고, inline으로 바꿀 수 없는 button은 감싼 요소의 양 끝에 줄을 바꾸지 않는 문자(U+2060)를 둡니다.
+ * Chromium은 button과 U+2060 사이에서도 줄을 바꾸므로 감싼 요소 안에는 nowrap이 함께 있어야 합니다.
+ * WebKit은 이 규칙이 있어도 button 뒤에서 줄을 바꿀 수 있습니다.
+ */
+html:lang(ko) .markdown-editor .milkdown .ProseMirror :not(pre) > code {
+  display: inline;
+  /* inline에서는 바탕이 line-height가 아니라 글자 높이만큼만 칠해져서, inline-block일 때와 같은 높이가 되도록 채웁니다. */
+  padding-block: 0.14em;
+  box-decoration-break: clone;
+}
+html:lang(ko) .markdown-editor .file-preview-toggle-anchor {
+  white-space: nowrap;
+}
+html:lang(ko) .markdown-editor .file-preview-toggle-anchor::before,
+html:lang(ko) .markdown-editor .file-preview-toggle-anchor::after {
+  content: "\2060" / "";
+}
+
+/*
  * Mermaid 그림(pele)의 색과 글꼴입니다. 그림은 이 변수를 참조하므로, 테마가 바뀌면 다시 그리지 않아도 색이 따라 바뀝니다.
  * pele는 간선 라벨의 바탕을 --pele-bg로 칠하므로, 코드 블록 바탕(--crepe-color-surface)과 같은 base-200으로 둡니다.
  * mermaidPreview.ts가 편집기 root에서 --pele-font를 읽어 글자 폭을 재므로, 변수는 root를 감싸는 .markdown-editor에 둡니다.

@@ -1,12 +1,32 @@
 /*
- * 포커스 표시와 커서처럼 앱 전체에 적용되는 기본 동작입니다.
- * 기본 커서는 base layer에 두어 컴포넌트와 utility의 특수 커서를 유지합니다.
+ * 포커스 표시, 커서, 줄바꿈처럼 앱 전체에 적용되는 기본 동작입니다.
+ * 기본 커서와 줄바꿈은 base layer에 두어 컴포넌트와 utility가 따로 정한 값을 유지합니다.
  * 나머지 규칙은 layer 밖에 두어 daisyUI보다 우선합니다.
  */
 
 @layer base {
   :where(button, a[href], summary, select, [role="button"]):not(:disabled, [aria-disabled="true"]) {
     cursor: pointer;
+  }
+
+  /*
+   * 한국어 화면의 글은 띄어 쓴 자리에서 줄을 바꾸고, 어절 하나가 상자보다 길 때만 글자 사이에서 나눕니다.
+   * 영어와 일본어 화면은 브라우저 기본값을 씁니다. keep-all이면 Safari가 영어의 don’t를 ’ 뒤에서 나누고, 띄어쓰기가 없는 일본어 문장은
+   * 문장 부호에서만 줄을 바꾸기 때문입니다.
+   * break-word는 요소의 최소 폭을 줄이지 않아, 띄어쓰기 없는 긴 한글이 든 flex·grid 칸과 내용에 맞춰 너비가 정해지는 상자는 그 글만큼
+   * 넓어집니다. 이런 자리에 사용자가 쓴 글을 보일 때는 in-[:lang(ko)]:wrap-anywhere를 붙입니다. 이 값을 기본값으로 두면 좁은 칸의
+   * 짧은 어절도 글자 사이에서 나뉩니다.
+   * wrap-anywhere를 붙인 이름은 옆 요소와 한 줄에 들어가지 않으면 글자 하나 폭까지 줄어들므로, 둘을 담은 flex에
+   * in-[:lang(ko)]:flex-wrap도 붙여 이름이 나뉘기 전에 뒤에 놓인 요소가 다음 줄로 내려가게 합니다.
+   */
+  html:lang(ko) {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* 원문을 그대로 보이는 글은 화면 언어와 관계없이 같은 자리에서 줄을 바꿉니다. */
+  pre {
+    word-break: normal;
   }
 }
 

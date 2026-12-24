@@ -244,7 +244,7 @@ function IssueRow({
           ) : (
             outline &&
             outline.childCount > 0 && (
-              <span className="ml-2 font-mono text-xs text-emphasis-65 tabular-nums">
+              <span className="ml-2 in-[:lang(ko)]:inline-block font-mono text-xs text-emphasis-65 tabular-nums">
                 {messages.issueTable.childCount(outline.childCount)}
               </span>
             )

@@ -12,7 +12,9 @@ type ErrorAlertProps = {
 export function ErrorAlert({ children, className = "", multiline }: ErrorAlertProps) {
   return (
     <div role="alert" className={`alert alert-error alert-soft ${className}`}>
-      <span className={multiline ? "whitespace-pre-wrap" : undefined}>{children}</span>
+      <span className={`in-[:lang(ko)]:wrap-anywhere ${multiline ? "whitespace-pre-wrap" : ""}`}>
+        {children}
+      </span>
     </div>
   );
 }

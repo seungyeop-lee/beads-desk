@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { koMessages as messages } from "@/client/modules/locale/domain/koMessages";
+import { characterPositions } from "@/client/ui/designSystem/lineBreak.testkit";
 import { LocaleProvider } from "@/client/ui/locale/LocaleProvider";
 import { ViewerLayoutFixture } from "@/client/ui/shell/AppLayoutFixture.testkit";
 import { LOCAL_FILES_PATH, LOCAL_TEXT_SCREEN_PATH } from "@/shared/contract/localFiles";
@@ -120,6 +121,17 @@ test("텍스트 파일은 마크다운 문법과 HTML도 렌더링하지 않고 
   const pre = contents().element().querySelector("pre");
   await expect.poll(() => pre?.textContent).toBe(raw);
   expect(contents().element().querySelector("b, h1")).toBeNull();
+});
+
+test("텍스트 파일 원문의 줄바꿈은 한국어 화면에서도 영어 화면과 같다", async () => {
+  serve(NOTES, "저장한 데이터를 다시 읽어 화면에 표시하는 명령을 추가합니다. ".repeat(12));
+  await openScreen(NOTES);
+  const contents = page.getByText("저장한 데이터를", { exact: false });
+  await expect.element(contents).toBeVisible();
+
+  const korean = characterPositions(contents.element());
+  document.documentElement.lang = "en";
+  expect(korean).toEqual(characterPositions(contents.element()));
 });
 
 test("빈 파일은 빈 파일 안내만 보인다", async () => {
