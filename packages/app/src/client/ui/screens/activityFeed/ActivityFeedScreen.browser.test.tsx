@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { koMessages as messages } from "@/client/modules/locale/domain/koMessages";
+import { textRight } from "@/client/ui/designSystem/lineBreak.testkit";
 import { LocaleProvider } from "@/client/ui/locale/LocaleProvider";
 import { AppLayoutFixture } from "@/client/ui/shell/AppLayoutFixture.testkit";
 import type { ActivityEntry } from "@/shared/contract/activityFeed";
@@ -161,6 +162,39 @@ test("좁은 창에서도 목록과 날짜 입력칸, events journal 안내의 �
   await expect.element(screen.getByText(messages.activityFeed.journalOff.command)).toBeVisible();
   expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);
 });
+
+test.each([
+  { locale: "ko", script: "영문", actor: "gildonghong".repeat(10) },
+  { locale: "ko", script: "한글", actor: "홍길동".repeat(34) },
+  { locale: "en", script: "영문", actor: "gildonghong".repeat(10) },
+  { locale: "en", script: "한글", actor: "홍길동".repeat(34) },
+] as const)(
+  "띄어쓰기 없는 긴 작성자 이름은 좁은 창에서도 가로로 넘치지 않고 전부 보인다: $locale 화면, $script 이름",
+  async ({ locale, actor }) => {
+    tab.entries = [
+      { ...entry("t-kept", now - HOUR), actor },
+      { ...entry("t-gone", now - 2 * HOUR), kind: "deleted", actor },
+    ];
+    const screen = await render(
+      <LocaleProvider locale={locale}>
+        <ActivityFeedScreen />
+      </LocaleProvider>,
+    );
+    const names = screen.getByText(actor, { exact: true });
+    await expect.element(names.first()).toBeVisible();
+    expect(names.elements()).toHaveLength(2);
+
+    for (const width of [768, 360]) {
+      await page.viewport(width, 900);
+      const { scrollWidth, clientWidth } = document.documentElement;
+      expect(scrollWidth, `${width}px 창의 화면 폭`).toBe(clientWidth);
+      for (const name of names.elements()) {
+        const row = name.closest("li")!.getBoundingClientRect();
+        expect(textRight(name), `${width}px 창의 이름 끝`).toBeLessThanOrEqual(row.right);
+      }
+    }
+  },
+);
 
 test("페이지 끝까지 스크롤해도 상단 머리글이 화면 위에 붙어 있다", async () => {
   await page.viewport(800, 600);

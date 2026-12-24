@@ -180,7 +180,9 @@ function EntryContent({ entry, title }: { entry: ActivityEntry; title: string })
           className="shrink-0 rounded text-xs text-emphasis-65"
         />
         <span className="min-w-0 grow basis-60 font-medium wrap-anywhere">{title}</span>
-        {entry.actor && <span className="shrink-0 text-xs text-emphasis-65">{entry.actor}</span>}
+        {entry.actor && (
+          <span className="text-xs wrap-anywhere text-emphasis-65">{entry.actor}</span>
+        )}
       </span>
       {entry.text && <p className={DETAIL_TEXT}>{entry.text}</p>}
       {entry.changes.map((change) => (
