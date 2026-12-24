@@ -1,11 +1,13 @@
 import type { IssueDetail } from "@beads-desk/bd/issue";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import type { IssueWrites } from "@/client/modules/issues/application/useIssueWrites";
 import { koMessages as messages } from "@/client/modules/locale/domain/koMessages";
+import { MESSAGES } from "@/client/modules/locale/domain/messages";
 import { graphHref } from "@/client/ui/address/graphAddress";
 import { issueDetail } from "@/shared/domain/issues/issueFixture.testkit";
 import { LocaleProvider } from "@/client/ui/locale/LocaleProvider";
+import type { Locale } from "@/shared/contract/locale";
 import { IssueDetailView } from "./IssueDetailView";
 
 const DETAIL_ADDRESS = "/issues?issue=desk-1";
@@ -28,6 +30,12 @@ const WRITES: IssueWrites = {
   dismissError: () => {},
   run: (write) => write("demo"),
 };
+
+const initialLang = document.documentElement.lang;
+
+afterEach(() => {
+  document.documentElement.lang = initialLang;
+});
 
 test("일반 이슈 상세의 선행·후속 그래프 링크가 연결된 이슈 영역의 제목보다 크고 진한 글자로 보인다", async () => {
   const screen = await renderDetail(detail({ issueType: "task" }));
@@ -136,6 +144,33 @@ for (const width of [704, 1152])
     }
   });
 
+for (const locale of ["ko", "en"] as const)
+  for (const width of [360, 1152])
+    test(`html[lang=${locale}]의 폭 ${width}px 상세에서 띄어쓰기 없는 50자 라벨은 칩 안에서 줄을 바꾸고, 지우기 단추는 칩 안에서 제 크기로 보인다`, async () => {
+      document.documentElement.lang = locale;
+      const labels = ["긴라벨이름".repeat(10), "component_".repeat(5)];
+      const screen = await renderDetail(issueDetail("desk-1", { labels }), width, locale);
+      expect(document.documentElement.lang).toBe(locale);
+
+      const detailElement = screen.container.firstElementChild!;
+      expect(detailElement.scrollWidth).toBeLessThanOrEqual(detailElement.clientWidth);
+      for (const label of labels) {
+        const remove = screen
+          .getByRole("button", { name: MESSAGES[locale].labelEditor.remove(label), exact: true })
+          .element();
+        const chip = remove.closest("li")!;
+        const chipBox = chip.getBoundingClientRect();
+        const removeBox = remove.getBoundingClientRect();
+        expect(chipBox.right).toBeLessThanOrEqual(
+          chip.parentElement!.getBoundingClientRect().right,
+        );
+        expect(chip.scrollWidth).toBeLessThanOrEqual(chip.clientWidth);
+        expect(chip.scrollHeight).toBeLessThanOrEqual(chip.clientHeight);
+        expect(removeBox.right).toBeLessThanOrEqual(chipBox.right);
+        expect(removeBox.width).toBe(removeBox.height);
+      }
+    });
+
 /** 링크는 연결된 이슈 영역의 제목(caption)보다 글자가 크고 덜 투명해야 영역을 훑지 않고도 눈에 띕니다. */
 function expectMoreVisibleThanCaption(link: Element, caption: Element) {
   const linkStyle = getComputedStyle(link);
@@ -158,9 +193,9 @@ function alphaOf(color: string) {
   return rgba ? Number(rgba[1]) : 1;
 }
 
-function renderDetail(issue: IssueDetail, width = 1152) {
+function renderDetail(issue: IssueDetail, width = 1152, locale: Locale = "ko") {
   return render(
-    <LocaleProvider locale="ko">
+    <LocaleProvider locale={locale}>
       <div style={{ width }}>
         <IssueDetailView
           issue={issue}

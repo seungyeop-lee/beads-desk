@@ -87,7 +87,7 @@ function PreviousGateFeedback({ gateId }: { gateId: string }) {
                   <ul className="flex flex-wrap gap-1.5">
                     {gate.labels.map((label) => (
                       <li key={label}>
-                        <LabelChip label={label} />
+                        <LabelChip label={label} wrap />
                       </li>
                     ))}
                   </ul>

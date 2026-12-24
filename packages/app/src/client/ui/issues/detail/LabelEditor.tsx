@@ -20,11 +20,11 @@ export function LabelEditor({ labels, disabled, onAdd, onRemove }: Props) {
       {labels.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {labels.map((label) => (
-            <li key={label} className={`chip gap-1 pr-1 ${nameTone(label)}`}>
+            <li key={label} className={`chip chip-wrap gap-1 pr-1 ${nameTone(label)}`}>
               {label}
               <button
                 type="button"
-                className="grid size-4 cursor-pointer place-items-center rounded-full opacity-50 hover:bg-base-content/10 hover:opacity-100"
+                className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-full opacity-50 hover:bg-base-content/10 hover:opacity-100"
                 aria-label={messages.labelEditor.remove(label)}
                 disabled={disabled}
                 onClick={() => onRemove(label)}

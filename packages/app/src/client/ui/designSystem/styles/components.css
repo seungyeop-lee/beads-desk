@@ -148,6 +148,21 @@
   }
 
   /*
+   * 놓인 자리보다 긴 글자를 자르지 않고 칩 안에서 줄을 바꿔 모두 보이는 칩입니다. chip과 함께 붙입니다.
+   * 모서리 반지름은 한 줄 높이의 절반입니다. 한 줄이면 chip과 같은 모양이고, 여러 줄이어도 모서리의 글자가 둥근 바탕 밖으로 나가지 않습니다.
+   */
+  .chip-wrap {
+    flex-shrink: 1;
+    height: auto;
+    min-height: 1.5rem;
+    padding-block: 0.125rem;
+    border-radius: 0.75rem;
+    line-height: calc(1em + 0.25rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /*
    * 지금 화면 처리량 차트의 계열 색입니다. 열림·닫힘 상태 tone과 같은 색 계열을 막대에 맞게 진하게 했고,
    * 밝은·어두운 표면 각각에서 밝기, 채도, 색각 이상 구분, 대비 검사를 통과한 값입니다.
    */
