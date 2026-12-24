@@ -220,7 +220,9 @@ describe.each(editorTexts)("편집기 문구($locale)", (texts) => {
     expect(completions.querySelector("ul")!.getAttribute("aria-label")).toBe(texts.completions);
     await userEvent.keyboard("{Escape}");
 
-    await userEvent.keyboard("{ControlOrMeta>}{Shift>}m{/Shift}{/ControlOrMeta}");
+    // 실제 키보드는 Shift와 함께 누른 글자를 대문자로 전달하므로 M으로 보냅니다.
+    // m으로 보내면 macOS가 아닌 환경에서 CodeMirror가 Ctrl-m(Tab 이동 방식 전환)을 대신 실행해 진단 panel이 열리지 않습니다.
+    await userEvent.keyboard("{ControlOrMeta>}{Shift>}M{/Shift}{/ControlOrMeta}");
     const diagnostics = await shownIn(view, codeMirrorDom.diagnosticsPanel);
     const list = diagnostics.querySelector("ul")!;
     expect(list.getAttribute("aria-label")).toBe(texts.diagnostics);
