@@ -4,6 +4,20 @@ All notable changes to beads-desk are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.0] - 2026-12-24
+
+### Changed
+
+- Korean screens now break lines between words instead of in the middle of a word.
+
+### Fixed
+
+- Secondary text, unselected tabs, and notice messages now have enough contrast to read, and focus outlines are easier to see.
+- Syntax colors and folded-code markers in code blocks now have enough contrast in the light theme.
+- Built-in text in the rich-text editor, such as code block search and the link address field, now follows the screen language.
+- Long labels in issue details and **Previous gate feedback** now wrap inside their chips.
+- Long names, titles, error messages, and inline code now wrap within their area instead of overflowing.
+
 ## [0.24.0] - 2026-12-11
 
 ### Added
