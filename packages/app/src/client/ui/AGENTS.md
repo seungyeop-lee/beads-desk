@@ -51,4 +51,6 @@ client/ui는 아래 표 순서의 층으로 나누고, import는 아래 방향�
 - 외부 라이브러리가 그리거나 정한 요소는 라이브러리별 selector 파일(`daisyDom.testkit.ts`, `markdown/codeMirrorDom.testkit.ts`, `markdown/milkdownDom.testkit.ts`, `designSystem/peleDom.testkit.ts`, `screens/graph/reactFlowDom.testkit.ts`)에 적은 selector로 찾습니다. 필요한 selector가 없으면 그 라이브러리의 selector 파일을 만들거나 더합니다.
 - 상단 머리글 아래에서 화면을 검사할 때는 `shell/AppLayoutFixture.testkit.tsx`의 `AppLayoutFixture`로 실제 `AppHeader`와 함께 그립니다. 앱 머리글 대신 `ViewerHeader`를 쓰는 diff 화면, 폴더 화면, 텍스트 화면은 같은 파일의 `ViewerLayoutFixture`로 그립니다. 머리글이 서버에서 읽는 hook(`useHumanDecisionCount`, `useWorkspaces`, `useHumanDecisionNotices`)은 `packages/app/vitest.browser.setup.ts`가 모든 테스트 파일에서 고정 값으로 바꿔 둡니다. 다른 값이 필요한 테스트 파일은 같은 module을 직접 `vi.mock`합니다.
 - 컴포넌트 테스트 설정은 `"use server"` 파일을 호출하면 실패하는 함수로 바꿔 불러오므로, Server Action을 실행해야 하는 동작은 e2e로 확인합니다.
+- 키보드 단축키를 누르는 테스트를 추가하거나 고쳤으면, push하기 전에 `.github/AGENTS.md`의 act 명령으로 `pnpm-check` job을 Linux container에서 실행합니다. CodeMirror처럼 운영체제마다 단축키가 다른 라이브러리가 있어, macOS에서 통과한 테스트가 GitHub Actions에서는 실패할 수 있습니다.
+  - Shift와 함께 누르는 글자는 `{Shift>}M{/Shift}`처럼 대문자로 보냅니다. 소문자로 보내면 `key`가 `m`으로 전달되어, Linux에서는 `Ctrl-Shift-m` 대신 `Ctrl-m` 단축키가 실행됩니다.
 - 실패하면 `packages/app/.vitest/attachments/failure-screenshots`에 screenshot이 남습니다.
