@@ -32,6 +32,8 @@ const TYPESCRIPT = [
   "}",
   "```",
 ].join("\n");
+/** 짝이 맞지 않는 닫는 태그(aside)가 잘못된 구문으로 강조되는 HTML입니다. TypeScript에는 잘못된 구문 강조가 없습니다. */
+const MISMATCHED_HTML = "```html\n<section>본문</aside>\n```";
 /** CodeMirror 기본 강조(defaultHighlightStyle)가 키워드에 쓰는 #708입니다. */
 const LIGHT_KEYWORD = "rgb(119, 0, 136)";
 
@@ -504,26 +506,35 @@ test("코드 블록의 강조 색과 편집기 표시 색이 참조하는 --code
   expect(missing).toEqual({ light: [], dark: [] });
 });
 
-test("어두운 테마에서 코드 블록의 모든 강조 토큰은 블록 바탕과 4.5:1 이상 대비된다", async () => {
-  document.documentElement.dataset.theme = "desk-dark";
+test("코드 블록의 모든 강조 토큰은 두 테마 모두 블록 바탕과 base-100 바탕에서 4.5:1 이상 대비된다", async () => {
   const screen = await render(
     <LocaleProvider locale="ko">
-      <MarkdownEditor openAddress={tabMarkdownUrl} readOnly value={TYPESCRIPT} />
+      <MarkdownEditor
+        openAddress={tabMarkdownUrl}
+        readOnly
+        value={`${TYPESCRIPT}\n\n${MISMATCHED_HTML}`}
+      />
     </LocaleProvider>,
   );
   await expect.poll(() => tokenColor(screen.container, "return")).not.toBe("");
-  const background = getComputedStyle(
-    screen.container.querySelector(milkdownDom.codeBlock)!,
-  ).backgroundColor;
-
-  const tokens = screen.container.querySelectorAll<HTMLElement>(codeMirrorDom.token);
+  await expect.poll(() => tokenColor(screen.container, "aside")).not.toBe("");
+  expect(tokenColor(screen.container, "aside")).not.toBe(tokenColor(screen.container, "section"));
+  const tokens = Array.from(screen.container.querySelectorAll(codeMirrorDom.token));
   expect(tokens.length).toBeGreaterThan(20);
-  for (const token of tokens) {
-    const color = getComputedStyle(token).color;
-    expect(contrast(color, background), `${token.textContent} ${color}`).toBeGreaterThanOrEqual(
-      4.5,
+
+  const block = screen.container.querySelector(milkdownDom.codeBlock)!;
+  const lowContrast = inBothThemes(() => {
+    const blockBackground = getComputedStyle(block).backgroundColor;
+    // JSON과 diff 원문은 같은 강조 색을 base-100 바탕 위에 그립니다.
+    const base100 = getComputedStyle(block).getPropertyValue("--color-base-100");
+    return [blockBackground, base100].flatMap((background) =>
+      tokens
+        .map((token) => ({ text: token.textContent, color: getComputedStyle(token).color }))
+        .filter(({ color }) => contrast(color, background) < 4.5)
+        .map(({ text, color }) => `${text} ${color} / ${background}`),
     );
-  }
+  });
+  expect(lowContrast).toEqual({ light: [], dark: [] });
 });
 
 test("편집하는 동안 테마가 바뀌어도 입력한 글자가 남고, 코드 블록을 다시 만들지 않은 채 강조 색이 새 테마를 따른다", async () => {
@@ -689,7 +700,7 @@ test("어두운 테마에서도 코드 블록의 자동 완성 목록은 밝은 
   expect(tooltip.dark.item).toBeGreaterThanOrEqual(4.5);
 });
 
-test("어두운 테마에서도 코드 블록의 접힌 코드 자리 표시는 밝은 테마만큼 바탕과 구분되고, 그 안의 글자는 4.5:1 이상 대비된다", async () => {
+test("코드 블록의 접힌 코드 자리 표시는 어두운 테마에서도 밝은 테마만큼 바탕과 구분되고, 그 안의 글자는 두 테마 모두 4.5:1 이상 대비된다", async () => {
   const view = await renderCodeEditor(TYPESCRIPT);
   view.dispatch({ selection: { anchor: view.state.doc.line(3).from } });
   expect(foldCode(view)).toBe(true);
@@ -707,19 +718,18 @@ test("어두운 테마에서도 코드 블록의 접힌 코드 자리 표시는 
       colors: {
         background: placeholder.backgroundColor,
         border: placeholder.borderTopColor,
-        text: placeholder.color,
       },
       box: contrast(fill, line),
       border: contrast(placeholder.borderTopColor, background),
       text: contrast(placeholder.color, fill),
     };
   });
-  // 밝은 테마는 CodeMirror 기본 테마의 색 그대로입니다.
+  // 밝은 테마의 바탕과 테두리는 CodeMirror 기본 테마의 색 그대로입니다.
   expect(fold.light.colors).toEqual({
     background: "rgb(238, 238, 238)",
     border: "rgb(221, 221, 221)",
-    text: "rgb(136, 136, 136)",
   });
+  expect(fold.light.text).toBeGreaterThanOrEqual(4.5);
   expect(fold.dark.box).toBeGreaterThanOrEqual(fold.light.box);
   expect(fold.dark.border).toBeGreaterThanOrEqual(3);
   expect(fold.dark.text).toBeGreaterThanOrEqual(4.5);
