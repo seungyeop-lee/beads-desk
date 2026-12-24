@@ -281,11 +281,9 @@ async function renderGraph(theme: string, search: string, graph: GraphData): Pro
   return page.elementLocator(dialog.querySelector(daisyDom.modalBox)!);
 }
 
-/** dialog는 투명한 상태에서 나타나므로 나타나는 효과가 끝날 때까지 다시 잽니다. React Flow가 그리는 출처 표시는 앱의 글자가 아니라 뺍니다. */
+/** dialog는 투명한 상태에서 나타나므로 나타나는 효과가 끝날 때까지 다시 잽니다. */
 async function expectReadable(root: Locator) {
-  await expect
-    .poll(() => lowContrastTexts(root.element()).filter((text) => !text.startsWith("React Flow")))
-    .toEqual([]);
+  await expect.poll(() => lowContrastTexts(root.element())).toEqual([]);
 }
 
 /** 이슈 링크가 덮고 있는 카드나 행입니다. */

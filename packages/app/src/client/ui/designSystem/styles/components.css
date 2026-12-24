@@ -441,6 +441,10 @@
   --xy-controls-button-border-color: var(--color-base-300);
   --xy-attribution-background-color: transparent;
 }
+/* React Flow는 출처 링크의 글자색을 CSS 변수 없이 고정합니다. React Flow의 CSS가 이 파일보다 나중에 로드되어도 적용되도록 앞에 .react-flow를 붙여 우선순위를 높입니다. */
+.react-flow .react-flow__attribution a {
+  color: var(--color-emphasis-65);
+}
 /* 미니맵은 노드 위에 겹쳐 놓이므로 테두리와 그림자로 캔버스와 구분합니다. */
 .react-flow__minimap {
   overflow: hidden;

@@ -36,7 +36,7 @@ client/ui는 아래 표 순서의 층으로 나누고, import는 아래 방향�
   - 비활성 상태(`disabled:`)
   - 입력란의 예시 글자(`placeholder:`)
 - 글자를 담은 요소를 `opacity-*`로 흐리게 하지 않습니다. 안에 있는 보조 글자가 더 흐려집니다. 닫힌 이슈의 카드와 행은 `bg-base-200` 배경과 `text-emphasis-65 line-through` 제목으로 구분합니다.
-- `--color-warning` 같은 의미색과 파스텔은 배경에 칠하는 색이므로 글자색으로 쓰지 않습니다. `--color-error`만 글자에 쓸 수 있습니다. 라이브러리가 이런 색이나 흐린 색을 글자에 쓰면, daisyUI는 `designSystem/styles/components.css`에서, Milkdown Crepe는 `markdown/markdownEditor.css`에서 바꿉니다.
+- `--color-warning` 같은 의미색과 파스텔은 배경에 칠하는 색이므로 글자색으로 쓰지 않습니다. `--color-error`만 글자에 쓸 수 있습니다. 라이브러리가 이런 색이나 흐린 색을 글자에 쓰면, daisyUI와 React Flow는 `designSystem/styles/components.css`에서, Milkdown Crepe는 `markdown/markdownEditor.css`에서 바꿉니다.
 
 `designSystem/styles/faintText.test.ts`가 65%보다 흐린 글자를 찾아 `pnpm run check`를 실패하게 합니다. 이 검사가 찾지 못하는 형태는 그 파일의 주석에 있습니다. 두 테마의 실제 대비는 `textContrast.browser.test.tsx`가 잽니다.
 
