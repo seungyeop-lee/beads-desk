@@ -30,7 +30,7 @@ route 폴더를 옮기거나 지운 뒤 `pnpm run typecheck`나 `pnpm run build`
 
 ### 확인한 사실
 
-원인은 확인하지 못했습니다. 2026-10-20까지의 세 번은 Next.js 16.4.0에서, 2026-10-31에는 16.4.3에서 생겼으므로 Next.js를 16.4.3으로 올려도 사라지지 않습니다.
+원인은 확인하지 못했습니다. 2026-10-20까지의 세 번은 Next.js 16.4.0에서, 2026-10-31에는 16.4.3에서, 2026-12-24에는 16.4.6에서 생겼으므로 Next.js를 16.4.6으로 올려도 사라지지 않습니다.
 
 Next.js 서버는 브라우저가 구독할 때 보낸 `hmrVersion`이 서버의 값과 다르면 이 메시지를 보내 페이지를 다시 로드시킵니다(`node_modules/next/dist/server/dev/hot-reloader-turbopack.js`의 `turbopack-subscribe` 처리). 이 값은 연결된 모든 브라우저 탭이 함께 쓰고, 서버가 브라우저에 변경(Turbopack 업데이트나 server component 변경)을 알릴 때 올라갑니다.
 
@@ -69,11 +69,22 @@ Next.js 서버는 브라우저가 구독할 때 보낸 `hmrVersion`이 서버의
 - `sync` 메시지의 `versionInfo`는 설치된 버전을 16.4.3, staleness를 `fresh`로 알렸습니다.
 - 개발 서버를 끄고 `.next/dev`를 복사해 둔 뒤 지운 다음, 테스트 데이터 workspace는 그대로 둔 채(`--keep`) `pnpm playground`를 다시 시작했습니다. 같은 방법으로 받은 메시지에는 `reloadPage`도 `restart` 업데이트도 없었습니다.
 
-`experimental.turbopackFileSystemCacheForDev: false`로 개발 서버의 파일 cache를 끄는 방법도 있지만 쓰지 않았습니다. 복사해 둔 cache로 재현되지 않아 cache가 원인이라는 증거가 없고, cache를 끄면 개발 서버를 다시 시작할 때마다 처음부터 컴파일합니다.
+#### 2026-12-24 오후 2시 44분 무렵
+
+- 오후 2시 11분까지 띄운 앞의 개발 서버의 로그에는 `✓ Compiled in Nms`의 반복이 없습니다. 서버가 꺼진 동안 `packages/app/src/client/ui/markdown/markdownEditor.css`를 고쳤고, `.next/dev`는 지우지 않은 채 `pnpm playground`로 새 테스트 데이터 workspace와 개발 서버를 시작했습니다. 이 서버의 Next.js는 16.4.6입니다.
+- Playwright headless chromium 탭이 `/w/acme-web/graph`를 열자마자 다시 로드가 반복돼, 화면이 그려지기를 60초 동안 기다리던 스크린샷 촬영이 실패했습니다. 서버 로그에는 `GET /w/acme-web/graph`와 `✓ Compiled in Nms`가 각각 410번 정도 찍혔습니다. 자동화가 연 탭은 이 하나였고, 다른 탭이 개발 서버에 연결돼 있었는지는 확인하지 못했습니다.
+- 개발 서버를 끄고 `.next/dev`를 복사해 둔 뒤, 원래 폴더를 그대로 두고 `pnpm playground`를 `--keep`으로 다시 시작하자 다른 포트에 뜬 새 서버에서도 재현됐습니다. 복사본을 되돌려도 재현되는지는 시험하지 않았습니다.
+- 다시 시작한 서버에서 새 headless 탭을 열어 `/_next/hmr` 메시지를 8초 동안 받자 `{"type":"reloadPage","data":"HMR hash mismatch"}`가 2번 왔고, 2026-10-14 오후부터 본 것과 같은 chunk(`static/chunks/packages_app_1anvha4rlo79g._.js`)에 대한 Turbopack `restart` 업데이트가 32번 왔습니다. `hmrVersion`은 기록하지 않았습니다.
+- `sync` 메시지의 `versionInfo`는 설치된 버전을 16.4.6, 기대 버전을 16.5.3(`stale-minor`)으로 알렸습니다. 16.5.3에서도 생기는지는 확인하지 못했습니다.
+- 이 서버도 끄고 `.next/dev`를 지운 다음 `--keep`으로 다시 시작하자 반복이 멈췄습니다. 새 headless 탭으로 6초 동안 받은 메시지에는 `reloadPage`도 `restart` 업데이트도 없었습니다.
+
+#### 파일 cache를 끄지 않은 이유
+
+`experimental.turbopackFileSystemCacheForDev: false`로 개발 서버의 파일 cache를 끄는 방법도 있지만 쓰지 않았습니다. cache를 끄면 개발 서버를 다시 시작할 때마다 처음부터 컴파일하는데, cache가 원인인지는 확인하지 못했습니다. 2026-12-24에는 원래 `.next/dev`를 그대로 두고 서버를 다시 시작하자 재현됐고 폴더를 지우자 멈췄으므로, 반복을 일으키는 상태가 이 폴더에 남아 있었다고 추론합니다. 그 상태가 폴더 안의 파일 cache인지는 모르고, 2026-10-14 오전에는 복사해 둔 `.next/dev`를 되돌려도 재현되지 않았습니다.
 
 ### 다시 생기면 남길 증거
 
-`.next/dev`를 지우기 전에 다음을 남깁니다. `.next/dev` 복사본만으로는 재현되지 않았으므로, 1번과 2번이 원인을 좁히는 데 필요합니다.
+`.next/dev`를 지우기 전에 다음을 남깁니다. 원래 폴더를 그대로 두고 서버를 다시 시작했을 때는 재현된 적이 있지만(2026-12-24), 복사본을 되돌렸을 때는 재현되지 않았습니다(2026-10-14 오전). 폴더를 지운 뒤에는 복사본으로 재현하지 못할 수 있으므로, 1번과 2번이 원인을 좁히는 데 필요합니다.
 
 1. 개발 서버에 연결된 브라우저 탭을 모두 적습니다. 다른 창과 다른 브라우저도 포함하고, 각 탭이 언제부터 열려 있었는지도 적습니다.
 2. 브라우저 개발자 도구의 Network 탭에서 `/_next/hmr` WebSocket을 열고, 반복되는 메시지와 `restart` 업데이트의 대상 chunk를 기록합니다.
