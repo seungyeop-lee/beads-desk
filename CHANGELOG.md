@@ -4,6 +4,12 @@ All notable changes to beads-desk are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0] - 2026-12-27
+
+### Added
+
+- Local `.html` and `.htm` links in issues now render on an isolated page, expand inline, or open on their own in a new tab. See [HTML page](https://github.com/seungyeop-lee/beads-desk/blob/v0.26.0/USAGE.md#html-page).
+
 ## [0.25.0] - 2026-12-24
 
 ### Changed
