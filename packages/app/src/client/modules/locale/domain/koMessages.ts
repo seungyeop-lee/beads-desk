@@ -29,7 +29,7 @@ export const koMessages: Messages = {
     awaitingCount: (count) => `${count}개`,
     workspace: "이 탭의 workspace",
     openWorkspaceInNewTab: (workspace) => `새 탭에서 ${workspace} 열기`,
-    viewers: { diff: "diff 뷰어", folder: "폴더 뷰어", text: "텍스트 뷰어" },
+    viewers: { diff: "diff 뷰어", folder: "폴더 뷰어", text: "텍스트 뷰어", html: "HTML 뷰어" },
   },
   settings: {
     title: "설정",
@@ -675,6 +675,7 @@ export const koMessages: Messages = {
       `파일이 ${megabytes} MB보다 커서 diff를 그리지 않았습니다. 내려받아서 확인하세요.`,
     loadFailed: (error) => `diff 파일을 불러오지 못했습니다: ${error}`,
   },
+  localHtml: { openPage: "페이지만 열기" },
   localText: {
     contents: "파일 내용",
     openRaw: "원문 열기",

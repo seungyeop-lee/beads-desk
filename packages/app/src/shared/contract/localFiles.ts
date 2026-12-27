@@ -58,6 +58,21 @@ export function localTextScreenPath(path: string): string {
   return `${LOCAL_TEXT_SCREEN_PATH}?${new URLSearchParams({ [LOCAL_TEXT_QUERY.path]: path })}`;
 }
 
+export const LOCAL_HTML_PATH = "/api/local-html";
+// 외부 탭은 자체 저장소를 써야 합니다. 새 탭에서 여는 로컬 HTML은 응답의 CSP가 다시 격리합니다.
+export const LOCAL_HTML_SANDBOX =
+  "allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
+export const LOCAL_HTML_SCREEN_PATH = "/html";
+export const LOCAL_HTML_QUERY = { path: "path" } as const;
+
+export function localHtmlScreenPath(path: string): string {
+  return `${LOCAL_HTML_SCREEN_PATH}?${new URLSearchParams({ [LOCAL_HTML_QUERY.path]: path })}`;
+}
+
+export function localHtmlAddressUrl(path: string, workspace: string): string {
+  return `${LOCAL_HTML_PATH}?${new URLSearchParams({ path, [WORKSPACE_QUERY]: workspace })}`;
+}
+
 export const LOCAL_FOLDER_PATH = "/api/local-folder";
 
 /** 폴더 목록을 한 번에 돌려주는 항목 수입니다. */

@@ -1,11 +1,13 @@
 import { localFilePathOf } from "@/shared/contract/localFiles";
 
 /**
- * diff는 파일별 변경을, markdown은 강조한 원문을, JSON·JSONL은 Pretty와 원문을, plain은 원문을 보입니다.
+ * HTML은 격리된 문서로, 나머지 형식은 앱이 파일 API에서 읽은 텍스트로 펼칩니다.
  */
-export type FilePreviewFormat = "diff" | "markdown" | "json" | "jsonl" | "plain";
+export type FilePreviewFormat = "html" | "diff" | "markdown" | "json" | "jsonl" | "plain";
 
 const FORMATS: ReadonlyMap<string, FilePreviewFormat> = new Map([
+  ["html", "html"],
+  ["htm", "html"],
   ["diff", "diff"],
   ["patch", "diff"],
   ["md", "markdown"],
@@ -22,7 +24,7 @@ export function filePreviewFormats(): IterableIterator<readonly [string, FilePre
 }
 
 /**
- * 본문을 펼쳐 볼 수 있는 파일의 크기 상한입니다. 파일 API는 텍스트 파일을 언제나 전체로 보내므로,
+ * 본문에서 텍스트로 펼칠 파일의 크기 상한입니다. 파일 API는 텍스트 파일을 언제나 전체로 보내므로,
  * 이보다 큰 파일은 받아 오지 않아 브라우저가 느려지지 않게 합니다.
  */
 export const FILE_PREVIEW_MAX_BYTES = 1024 * 1024;

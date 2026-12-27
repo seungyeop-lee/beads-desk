@@ -39,6 +39,7 @@ A local web UI for [Beads](https://github.com/gastownhall/beads) (`bd`) for revi
 - Markdown and Mermaid diagrams render in descriptions and comments. Click a diagram to enlarge it.
 - [Local file links](https://github.com/seungyeop-lee/beads-desk/blob/main/USAGE.md#local-file-links-in-issues) open in the app: images show in the issue, and `.webm` and `.mp4` recordings play.
 - `.md`, `.markdown`, `.txt`, `.log`, `.json`, and `.jsonl` links open on a [text page](https://github.com/seungyeop-lee/beads-desk/blob/main/USAGE.md#text-page): rendered Markdown, unchanged text and logs, or highlighted JSON and JSONL with Pretty/raw switching.
+- `.html` and `.htm` links render on an isolated [HTML page](https://github.com/seungyeop-lee/beads-desk/blob/main/USAGE.md#html-page). Expand the report inline or open just the page in a new tab.
 - `.diff` and `.patch` links open on a [diff page](https://github.com/seungyeop-lee/beads-desk/blob/main/USAGE.md#diff-page) that lists the changed files as a tree and wraps long lines.
 - The chevron button next to these links [expands the file](https://github.com/seungyeop-lee/beads-desk/blob/main/USAGE.md#expanding-files-in-an-issue) below the paragraph; JSON and JSONL start in Pretty view and can switch to highlighted raw text and back.
 

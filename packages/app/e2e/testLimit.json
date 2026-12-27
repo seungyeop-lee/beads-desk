@@ -1,7 +1,8 @@
 {
   "baseline": 50,
-  "limit": 52,
+  "limit": 53,
   "reasons": [
+    "e2e/issues/local-markdown-files.spec.ts: 실제 응답의 sandbox CSP 아래에서 HTML을 단독 탭과 iframe에 열고 상대 경로와 HTTPS 요청을 허용하면서 앱과 로컬 파일을 격리하는 흐름",
     "e2e/issues/markdown-editor.spec.ts: production build의 chunk 분리와 chunk 로드 실패",
     "e2e/focus/due-dates.spec.ts: 상세에서 저장한 마감일의 bd 저장과, CLI로 바꾼 마감일의 변경 알림으로 다시 그린 지금 화면 마감 묶음"
   ]

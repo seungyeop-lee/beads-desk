@@ -8,7 +8,7 @@ import { filePreviewHighlightStyle } from "./codeHighlighting";
 /** 원문을 형식의 language mode로 토큰으로 나눠, 토큰마다 코드 블록과 같은 강조 규칙(codeHighlighting.ts)의 class를 붙입니다. */
 export async function highlightedFileText(
   text: string,
-  format: Exclude<FilePreviewFormat, "plain">,
+  format: Exclude<FilePreviewFormat, "plain" | "html">,
 ): Promise<DocumentFragment> {
   const mode =
     format === "markdown"

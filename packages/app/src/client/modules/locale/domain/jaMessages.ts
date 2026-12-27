@@ -31,7 +31,12 @@ export const jaMessages: Messages = {
     awaitingCount: (count) => `${count}件`,
     workspace: "このタブの workspace",
     openWorkspaceInNewTab: (workspace) => `${workspace} を新しいタブで開く`,
-    viewers: { diff: "diff ビューア", folder: "フォルダビューア", text: "テキストビューア" },
+    viewers: {
+      diff: "diff ビューア",
+      folder: "フォルダビューア",
+      text: "テキストビューア",
+      html: "HTML ビューア",
+    },
   },
   settings: {
     title: "設定",
@@ -691,6 +696,7 @@ export const jaMessages: Messages = {
       `ファイルが ${megabytes} MB を超えるため、diff を表示しませんでした。ダウンロードして確認してください。`,
     loadFailed: (error) => `diff ファイルを読み込めませんでした: ${error}`,
   },
+  localHtml: { openPage: "ページだけを開く" },
   localText: {
     contents: "ファイルの内容",
     openRaw: "原文を開く",

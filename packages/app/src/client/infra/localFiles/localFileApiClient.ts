@@ -1,4 +1,20 @@
 import { documentMessages } from "@/client/infra/locale/documentLocale";
+import { localFileOf, localHtmlAddressUrl } from "@/shared/contract/localFiles";
+
+export type LocalHtmlAddress =
+  | { status: "loaded"; src: string }
+  | { status: "failed"; error: string };
+
+export async function readLocalHtmlAddress(url: string): Promise<LocalHtmlAddress> {
+  const { path, workspace } = localFileOf(url)!;
+  try {
+    const response = await fetch(localHtmlAddressUrl(path, workspace), { cache: "no-store" });
+    const value = await response.text();
+    return response.ok ? { status: "loaded", src: value } : { status: "failed", error: value };
+  } catch {
+    return { status: "failed", error: documentMessages().common.serverUnreachable };
+  }
+}
 
 export type LocalTextFile =
   | { status: "loaded"; text: string }

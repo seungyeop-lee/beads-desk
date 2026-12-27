@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Locator, Page } from "@playwright/test";
+import type { FrameLocator, Locator, Page } from "@playwright/test";
 import { expect, SAVE_TIMEOUT, test } from "../support/bdWorkspace";
 import { placeCaretAfter } from "../support/editorCaret";
 
@@ -261,6 +261,178 @@ test("설명에서 workspace와 외부 worktree의 PNG를 불러오고, 본문 �
     await rm(outside, { recursive: true, force: true });
   }
 });
+
+test("이슈와 폴더의 HTML을 격리된 화면, 본문, 단독 탭에서 열고 상대 경로와 HTTPS 리소스를 불러온다", async ({
+  page,
+  workspace,
+}) => {
+  const folder = join(workspace.path, "자료 모음");
+  await mkdir(folder);
+  const html = join(folder, "보고서.HTML");
+  await writeFile(join(folder, "화면.png"), PNG);
+  await copyFile(join(import.meta.dirname, "playwright-recording.webm"), join(folder, "영상.webm"));
+  await writeFile(join(folder, "style.css"), "h1 { color: rgb(20, 40, 60) }");
+  await writeFile(
+    join(folder, "next.htm"),
+    '<h1>다음 페이지</h1><output></output><script src="isolation.js"></script>',
+  );
+  await writeFile(join(folder, "private.html"), "<h1>다른 문서</h1>");
+  await writeFile(
+    join(folder, "report.js"),
+    `
+    document.querySelector("h1").textContent = "실행 결과";
+    const image = new Image();
+    image.alt = "추가한 이미지";
+    image.src = "./화면.png";
+    document.body.append(image);
+    document.addEventListener("securitypolicyviolation", event => {
+      if (event.effectiveDirective === "img-src") document.querySelector("mark").textContent = "차단";
+    });
+    new Image().src = "/api/workspaces";
+  `,
+  );
+  await writeFile(
+    join(folder, "isolation.js"),
+    `
+    (async () => {
+      const blocked = [];
+      for (const url of ["/api/workspaces", "./private.html"]) {
+        try { await (await fetch(url)).text() } catch { blocked.push(url) }
+      }
+      try {
+        await fetch("/w/${workspace.slug}/issues", {method:"POST",headers:{"Next-Action":"test"}});
+      } catch { blocked.push("쓰기") }
+      try {
+        if (parent === self) {
+          if (opener === null && self.origin === "null") blocked.push("독립");
+        } else {
+          parent.document.body;
+        }
+      } catch { blocked.push("부모") }
+      document.querySelector("output").textContent = blocked.join(" ");
+    })();
+  `,
+  );
+  const source = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+    <h1>실행 전</h1><img alt="화면" src="화면.png"><video src="영상.webm"></video>
+    <a href="#result">결과로</a><output></output><mark></mark><div id="result">대상</div>
+    <a href="./next.htm">다음</a><script src="report.js"></script><script src="isolation.js"></script>
+    <a href="./next.htm" target="_blank">이웃 문서</a>
+    <a href="https://outside.example.com/" target="_blank">외부 문서</a>
+    <button onclick="loadExternal()">외부 요청</button>
+    <form onsubmit="event.preventDefault(); this.querySelector('button').textContent = '처리 완료'">
+      <button>제출</button>
+    </form>
+    <script>
+      async function loadExternal() {
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = 'https://cdn.example.com/style.css';
+        const script = document.createElement('script');
+        script.src = 'https://cdn.example.com/script.js';
+        document.head.append(css, script);
+        document.querySelector('button').textContent = await (await fetch('https://cdn.example.com/data')).text();
+      }
+    </script>`;
+  await writeFile(html, source);
+  const id = await workspace.createIssue(
+    "HTML 표시",
+    "--description",
+    `[보고서](<${html}>) [목록](<${folder}/>) [next.htm](<${folder}/next.htm>) [private.html](<${folder}/private.html>)`,
+  );
+  await page.goto(`issues?issue=${id}`);
+  await page
+    .context()
+    .route("https://outside.example.com/", (route) =>
+      route.fulfill({ contentType: "text/html; charset=utf-8", body: "<h1>외부 페이지</h1>" }),
+    );
+  const body = page.getByRole("region", { name: "설명", exact: true });
+  const viewer = await openedTab(body.getByRole("link", { name: "보고서" }));
+  await expect(viewer).toHaveURL((url) => url.pathname === `/w/${workspace.slug}/html`);
+  const frame = viewer.frameLocator("iframe");
+  await expectHtml(frame, "부모");
+  await expect(frame.getByRole("heading")).toHaveCSS("color", "rgb(20, 40, 60)");
+  for (const name of ["화면", "추가한 이미지"]) {
+    await expect(frame.getByRole("img", { name })).toHaveJSProperty("naturalWidth", 80);
+  }
+  const video = frame.locator("video");
+  await video.evaluate((element: HTMLVideoElement) => element.play());
+  await expectPlayable(video);
+  await viewer.route("https://cdn.example.com/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/style.css")
+      return route.fulfill({ contentType: "text/css", body: "button { color: rgb(10, 30, 50) }" });
+    if (path === "/script.js")
+      return route.fulfill({
+        contentType: "text/javascript",
+        body: "document.querySelector('h1').textContent = 'CDN'",
+      });
+    return route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      contentType: "text/plain; charset=utf-8",
+      body: "수신 완료",
+    });
+  });
+  await frame.getByRole("button", { name: "외부 요청" }).click();
+  await expect(frame.getByRole("heading", { name: "CDN" })).toBeVisible();
+  await expect(frame.getByRole("button", { name: "수신 완료" })).toHaveCSS(
+    "color",
+    "rgb(10, 30, 50)",
+  );
+  const links = viewer.getByRole("main").getByRole("link");
+  await expect(links).toHaveText(["페이지만 열기", "원문 열기"]);
+  const standalone = await openedTab(links.first());
+  await expectHtml(standalone, "독립");
+  await expect(standalone.locator("iframe,header")).toHaveCount(0);
+  const raw = await openedTab(links.last());
+  await expect(raw.locator("body")).toHaveText(source);
+  await frame.getByRole("link", { name: "다음" }).click();
+  await expect(frame.getByRole("heading", { name: "다음 페이지" })).toBeVisible();
+  await body.getByRole("button", { name: "보고서 미리보기" }).click();
+  await expectHtml(body.frameLocator("iframe"), "부모");
+  const files = await openedTab(body.getByRole("link", { name: "목록" }));
+  const folderLinks = files.getByRole("main");
+  for (const [name, heading] of [
+    ["next.htm", "다음 페이지"],
+    ["private.html", "다른 문서"],
+    ["보고서.HTML", "실행 결과"],
+  ] as const) {
+    for (const container of name === "보고서.HTML" ? [folderLinks] : [body, folderLinks]) {
+      const tab = await openedTab(container.getByRole("link", { name, exact: true }));
+      await expect(
+        tab.frameLocator("iframe").getByRole("heading", { name: heading }),
+      ).toBeVisible();
+      await tab.close();
+    }
+  }
+});
+
+async function expectHtml(document: FrameLocator | Page, isolation: string) {
+  await expect(document.getByRole("heading", { name: "실행 결과" })).toBeVisible();
+  await expect(document.getByRole("status")).toHaveText(
+    `/api/workspaces ./private.html 쓰기 ${isolation}`,
+  );
+  await expect(document.getByText("차단", { exact: true })).toBeVisible();
+  await document.getByRole("link", { name: "결과로" }).click();
+  await expect(document.locator(":target")).toHaveText("대상");
+  await document.getByRole("button", { name: "제출" }).click();
+  await expect(document.getByRole("button", { name: "처리 완료" })).toBeVisible();
+  const local = await openedTab(document.getByRole("link", { name: "이웃 문서" }));
+  await expect(local.getByRole("heading", { name: "다음 페이지" })).toBeVisible();
+  await expect(local.getByRole("status")).toHaveText("/api/workspaces ./private.html 쓰기 독립");
+  await local.close();
+  const external = await openedTab(document.getByRole("link", { name: "외부 문서" }));
+  await expect(external.getByRole("heading", { name: "외부 페이지" })).toBeVisible();
+  expect(await external.evaluate(() => self.origin)).toBe("https://outside.example.com");
+  const stored = await external.evaluate(() => {
+    localStorage.setItem("status", "saved");
+    const value = localStorage.getItem("status");
+    localStorage.removeItem("status");
+    return value;
+  });
+  expect(stored).toBe("saved");
+  await external.close();
+}
 
 type LinkClick = Parameters<Locator["click"]>[0];
 

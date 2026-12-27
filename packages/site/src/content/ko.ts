@@ -120,6 +120,7 @@ export const koContent: SiteContent = {
         bullets: [
           "Markdown과 Mermaid 다이어그램을 렌더링하고 클릭해 크게 봅니다. 로컬 이미지와 .mp4·.webm 녹화도 이슈 안에서 재생합니다.",
           ".md, .txt, .log, .json, .jsonl 링크는 전용 텍스트 화면으로 열거나 문단 아래에 바로 펼치며, JSON은 Pretty와 원문을 오갈 수 있습니다.",
+          "격리된 화면에서 .html과 .htm 보고서를 읽고, 이슈 본문에서 펼쳐 보거나 페이지만 새 탭에서 엽니다.",
           ".diff와 .patch 링크는 바뀐 파일 트리와 긴 줄 줄바꿈, 단어 단위 변경 강조가 적용된 diff 화면으로 엽니다.",
         ],
         screenshots: [

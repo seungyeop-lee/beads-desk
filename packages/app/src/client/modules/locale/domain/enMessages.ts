@@ -28,7 +28,12 @@ export const enMessages: Messages = {
     awaitingCount: (count) => `${count} waiting`,
     workspace: "Workspace in this tab",
     openWorkspaceInNewTab: (workspace) => `Open ${workspace} in a new tab`,
-    viewers: { diff: "Diff viewer", folder: "Folder viewer", text: "Text viewer" },
+    viewers: {
+      diff: "Diff viewer",
+      folder: "Folder viewer",
+      text: "Text viewer",
+      html: "HTML viewer",
+    },
   },
   settings: {
     title: "Settings",
@@ -684,6 +689,7 @@ export const enMessages: Messages = {
       `The diff is not shown because the file is larger than ${megabytes} MB. Download it to view.`,
     loadFailed: (error) => `Could not load the diff file: ${error}`,
   },
+  localHtml: { openPage: "Open page only" },
   localText: {
     contents: "File contents",
     openRaw: "Open raw file",

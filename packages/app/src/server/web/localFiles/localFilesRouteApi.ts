@@ -11,7 +11,7 @@ import { serverMessages } from "@/server/web/locale/serverMessages";
 import { localFolderScreenPath } from "@/shared/contract/localFiles";
 import { workspaceHref } from "@/shared/contract/workspaces";
 
-const IMAGE_TYPES: Record<string, string> = {
+export const IMAGE_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
@@ -19,7 +19,7 @@ const IMAGE_TYPES: Record<string, string> = {
   ".webp": "image/webp",
   ".avif": "image/avif",
 };
-const VIDEO_TYPES: Record<string, string> = {
+export const VIDEO_TYPES: Record<string, string> = {
   ".webm": "video/webm",
   ".mp4": "video/mp4",
 };
@@ -69,12 +69,13 @@ export async function handleLocalFileRequest(request: Request): Promise<Response
 }
 
 /** 브라우저가 재생 위치를 옮길 때 보내는 Range 요청에는 그 구간만 보냅니다. */
-async function videoResponse(
+export async function videoResponse(
   request: Request,
   workspaceRoot: string,
   path: string,
   contentType: string,
   unopened: UnopenedResponse,
+  respond = localFileResponse,
 ): Promise<Response> {
   const headers = {
     "Content-Type": contentType,
@@ -85,18 +86,18 @@ async function videoResponse(
   if (!rangeOf) {
     const file = await readLocalFile(workspaceRoot, path);
     if (file.status !== 200) return unopened(file.status);
-    return localFileResponse(file.contents, 200, headers);
+    return respond(file.contents, 200, headers);
   }
   const part = await readLocalFileRange(workspaceRoot, path, rangeOf);
   if (part.status === 206) {
     const { start, end } = part.range;
-    return localFileResponse(part.contents, 206, {
+    return respond(part.contents, 206, {
       ...headers,
       "Content-Range": `bytes ${start}-${end}/${part.size}`,
     });
   }
   if (part.status === 416) {
-    return localFileResponse(null, 416, {
+    return respond(null, 416, {
       "Accept-Ranges": "bytes",
       "Content-Range": `bytes */${part.size}`,
     });

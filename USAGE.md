@@ -152,7 +152,8 @@ An opened file is shown according to its extension:
 - `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`: shown as an image.
 - `.webm`, `.mp4`: played as a video.
 - `.json`, `.jsonl`: opened on the text page with syntax highlighting and Pretty/raw switching.
-- Any other extension, including HTML, SVG, and script files: shown as plain text so that the file does not run in the app's origin.
+- `.html` and `.htm` links open the [HTML page](#html-page). Opening the raw file shows its source as text.
+- Files with other extensions, including SVG and script files, appear as plain text.
 
 ### Folder page
 
@@ -208,6 +209,17 @@ An opened file is shown according to its extension:
 - Large files: Files larger than 5 MB are not drawn: a message is shown instead, and **Open raw file** still works.
 - Updates: The file is read when the page opens and does not update by itself.
 
+### HTML page
+
+- Opening:
+  - Click a local `.html` or `.htm` link in an issue or folder to render it in a new tab. Extensions are case-insensitive.
+  - **Open page only** opens the rendered document without the app header. **Open raw file** shows the source as text. Each opens a new tab.
+- **Only open or expand HTML you trust.** Scripts run in isolation from the app, but they can send the document contents to external servers over HTTPS.
+- Relative paths for images, videos, CSS, classic scripts, and links resolve from the HTML file's folder. The same allowed directories and symlink checks apply. Local SVG rendering and relative paths for fonts, ES modules, and `fetch` data are unsupported.
+- In the viewer, inline preview, and standalone tab, links with `target="_blank"` open local HTML files and external pages in new tabs. External sites keep their own origin and can use their own browser storage.
+- Local HTML files stay isolated even in a new tab. They cannot use browser storage such as `localStorage`, so reopening a file resets its state. Scripts can handle form `submit` events, but the browser blocks form submissions.
+- In the viewer and inline preview, external links that do not target a new tab open inside the iframe. Sites that block embedding may appear blank.
+
 ### Where links open
 
 - Links to local files and to external addresses such as `https://` open in a new tab, so the issue you were viewing stays open.
@@ -216,9 +228,9 @@ An opened file is shown according to its extension:
 ### Expanding files in an issue
 
 - Chevron button:
-  - Links to `.diff`, `.patch`, `.md`, `.markdown`, `.log`, `.txt`, `.json`, and `.jsonl` files have a chevron button right after the file name.
+  - Links to `.html`, `.htm`, `.diff`, `.patch`, `.md`, `.markdown`, `.log`, `.txt`, `.json`, and `.jsonl` files have a chevron button right after the file name.
   - The chevron button appears only while the body is not being edited; while editing, these links look like ordinary links.
-- Clicking the link: The link opens the file in a new tab like other local file links: `.diff` and `.patch` files on the diff page, and the others on the text page.
+- Click a link to open the HTML, diff, or text page in a new tab, depending on the extension.
 - Expanding:
   - Clicking the chevron button, or pressing Enter or Space while it has focus, shows the file contents right below the paragraph or list item that holds the link, without leaving the issue.
   - Doing it again collapses them.
@@ -234,7 +246,8 @@ An opened file is shown according to its extension:
   - `.md` and `.markdown` files are shown as Markdown source (not rendered) with headings, emphasis, links, list markers, and code highlighted, including code blocks in their own language.
   - `.log` and `.txt` files are shown as they are.
   - `.json` and `.jsonl` use the same highlighting, default Pretty view, raw/Pretty switching, and per-record error handling as the [text page](#text-page).
-- Large files: Files larger than 1 MB are not loaded; a message and a link that opens the file in a new tab, on the same page as the file link, are shown instead.
+- HTML scrolls inside a fixed-height frame with the same isolation as the [HTML page](#html-page), even for files larger than 1 MB.
+- For diff and text files larger than 1 MB, a link to open the file in a new tab replaces the preview.
 
 ## Updating and uninstalling
 

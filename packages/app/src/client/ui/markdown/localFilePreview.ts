@@ -3,6 +3,7 @@ import { Plugin, PluginKey, type Transaction } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet, type EditorView } from "@milkdown/kit/prose/view";
 import {
   type LocalTextFile,
+  readLocalHtmlAddress,
   readLocalTextFile,
 } from "@/client/infra/localFiles/localFileApiClient";
 import type { Messages } from "@/client/modules/locale/domain/messages";
@@ -12,6 +13,7 @@ import {
   filePreviewFormat,
 } from "@/client/modules/markdown/domain/filePreview";
 import { localFileLinkUrl } from "@/client/modules/markdown/domain/localMarkdownUrl";
+import { LOCAL_HTML_SANDBOX } from "@/shared/contract/localFiles";
 import { highlightedFileText } from "./highlightedFileText";
 import { jsonFileView } from "./jsonFileView";
 
@@ -233,14 +235,26 @@ function previewContents(link: PreviewLink, id: string, labels: Labels) {
   region.setAttribute("role", "region");
   region.setAttribute("aria-label", labels.filePreviewContents(link.name));
   region.append(message(labels.filePreviewLoading));
-  void readLocalTextFile(link.address, FILE_PREVIEW_MAX_BYTES)
-    .then((file) => fileView(file, link, labels))
-    .then((view) => region.replaceChildren(view));
+  void fileView(link, labels).then((view) => region.replaceChildren(view));
   return region;
 }
 
-/** 파일 내용은 textContent로만 넣어, HTML이나 스크립트가 든 파일도 글자로 보입니다. */
-async function fileView(file: LocalTextFile, link: PreviewLink, labels: Labels): Promise<Node> {
+async function fileView(link: PreviewLink, labels: Labels): Promise<Node> {
+  if (link.format === "html") {
+    const address = await readLocalHtmlAddress(link.address);
+    if (address.status === "failed") {
+      const alert = message(address.error);
+      alert.setAttribute("role", "alert");
+      return alert;
+    }
+    const frame = document.createElement("iframe");
+    frame.className = "local-html-frame h-80";
+    frame.title = link.name;
+    frame.setAttribute("sandbox", LOCAL_HTML_SANDBOX);
+    frame.src = address.src;
+    return frame;
+  }
+  const file: LocalTextFile = await readLocalTextFile(link.address, FILE_PREVIEW_MAX_BYTES);
   if (file.status === "failed") return message(file.error);
   if (file.status === "tooLarge") {
     const open = document.createElement("a");

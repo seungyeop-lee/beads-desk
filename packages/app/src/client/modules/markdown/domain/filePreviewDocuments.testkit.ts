@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import type { FilePreviewFormat } from "./filePreview";
 
-type Feature = "diff" | "text" | "expand";
+type Feature = "diff" | "text" | "html" | "expand";
 export type DocumentDeclaration = {
   path: string;
   feature: Feature;
@@ -16,6 +16,7 @@ const languages = [
     read: "Read what agents attach",
     diff: "Diff page",
     text: "Text page",
+    html: "HTML page",
     expand: "Expanding files in an issue",
     opening: "Opening",
     chevron: "Chevron button",
@@ -25,6 +26,7 @@ const languages = [
     read: "에이전트가 첨부한 자료 읽기",
     diff: "diff 화면",
     text: "텍스트 화면",
+    html: "HTML 화면",
     expand: "이슈 화면에서 파일 내용 펼치기",
     opening: "여는 방법",
     chevron: "chevron 버튼",
@@ -34,6 +36,7 @@ const languages = [
     read: "エージェントが添付した資料を読む",
     diff: "diff 画面",
     text: "テキスト画面",
+    html: "HTML 画面",
     expand: "イシュー画面でファイルの内容を展開する",
     opening: "開き方",
     chevron: "chevron ボタン",
@@ -41,13 +44,13 @@ const languages = [
 ];
 
 export const documentDeclarations: DocumentDeclaration[] = languages.flatMap((language) => [
-  ...(["text", "diff"] as const).map((feature) => ({
+  ...(["text", "diff", "html"] as const).map((feature) => ({
     path: `README${language.suffix}.md`,
     feature,
     heading: language.read,
     link: `USAGE${language.suffix}.md#${language[feature].toLowerCase().replaceAll(" ", "-")}`,
   })),
-  ...(["diff", "text", "expand"] as const).map((feature) => ({
+  ...(["diff", "text", "html", "expand"] as const).map((feature) => ({
     path: `USAGE${language.suffix}.md`,
     feature,
     heading: language[feature],
@@ -99,13 +102,10 @@ export function assertDocumentDeclaration(
   expect(declared.size, `${context} 비어 있지 않은 확장자 선언`).toBeGreaterThan(0);
   const supported = new Set(
     [...formats]
-      .filter(([, format]) =>
-        declaration.feature === "expand"
-          ? true
-          : declaration.feature === "diff"
-            ? format === "diff"
-            : format !== "diff",
-      )
+      .filter(([, format]) => {
+        const viewer = format === "diff" || format === "html" ? format : "text";
+        return declaration.feature === "expand" || declaration.feature === viewer;
+      })
       .map(([extension]) => extension),
   );
   expect(declared, `${context} 생산 형식과 문서 집합`).toEqual(supported);

@@ -83,7 +83,7 @@ export type Messages = {
     /** workspace 선택 메뉴에서 다른 workspace를 새 탭으로 여는 단추의 이름과 도움말입니다. */
     openWorkspaceInNewTab: (workspace: string) => string;
     /** 이슈 본문의 링크로 새 탭에 여는 화면의 머리글에 보이는 이름입니다. */
-    viewers: { diff: string; folder: string; text: string };
+    viewers: { diff: string; folder: string; text: string; html: string };
   };
   settings: {
     title: string;
@@ -582,6 +582,7 @@ export type Messages = {
     tooLarge: (megabytes: number) => string;
     loadFailed: (error: string) => string;
   };
+  localHtml: { openPage: string };
   localText: {
     /** 파일 내용을 그린 영역의 이름입니다. */
     contents: string;

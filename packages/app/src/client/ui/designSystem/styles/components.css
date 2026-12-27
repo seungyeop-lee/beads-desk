@@ -15,6 +15,15 @@
 }
 
 @layer components {
+  /* 배경색을 지정하지 않은 문서가 어두운 앱 배경 위에 검은 글씨로 보이지 않게 합니다. */
+  .local-html-frame {
+    display: block;
+    width: 100%;
+    color-scheme: light;
+    background: white;
+    border-radius: var(--radius-field);
+  }
+
   .tooltip-surface {
     width: max-content;
     max-width: min(32rem, calc(var(--tooltip-available-width, 100vw) - 1rem));

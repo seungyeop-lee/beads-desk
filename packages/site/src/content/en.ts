@@ -120,6 +120,7 @@ export const enContent: SiteContent = {
         bullets: [
           "Render Markdown and click Mermaid diagrams to enlarge; preview local images and .mp4/.webm recordings inline.",
           "Open .md, .txt, .log, .json, and .jsonl links in a dedicated text viewer with Pretty/raw switching, or expand them inline.",
+          "Read .html and .htm reports in an isolated viewer, expand them inline, or open just the page in a new tab.",
           "Inspect .diff and .patch files with a changed-file tree, wrapped long lines, and word-level change highlights.",
         ],
         screenshots: [

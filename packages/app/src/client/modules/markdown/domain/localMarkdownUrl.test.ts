@@ -6,6 +6,15 @@ import {
 } from "@/shared/contract/localFiles";
 import { localFileLinkUrl, localMarkdownUrl, opensInNewTab } from "./localMarkdownUrl";
 
+test.each(["/tmp/r/a.html", "/tmp/r/b.htm", "C:\\docs\\대상.HTML"])(
+  "HTML 링크는 workspace 안의 HTML 화면을 연다: %s",
+  (path) => {
+    const file = localMarkdownUrl(path, "demo");
+    expect(opensInNewTab(file)).toBe(true);
+    expect(localFileLinkUrl(file)).toBe(`/w/demo/html?${new URLSearchParams({ path })}`);
+  },
+);
+
 test.each([
   ["/epics", "/w/demo/epics"],
   ["/issues?issue=abc", "/w/demo/issues?issue=abc"],

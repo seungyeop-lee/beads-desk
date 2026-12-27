@@ -120,6 +120,7 @@ export const jaContent: SiteContent = {
         bullets: [
           "Markdown と Mermaid 図を描画しクリックで拡大。ローカル画像や .mp4・.webm 録画もイシュー内で再生できます。",
           ".md、.txt、.log、.json、.jsonl は専用テキスト画面で開くか段落下にそのまま展開し、JSON は Pretty と原文を切り替えられます。",
+          ".html と .htm のレポートを隔離された画面で表示し、本文で展開したり、ページだけを新しいタブで開いたりできます。",
           ".diff と .patch ファイルは変更ファイルツリー、長い行の折り返し、単語単位の変更ハイライト付きで確認できます。",
         ],
         screenshots: [

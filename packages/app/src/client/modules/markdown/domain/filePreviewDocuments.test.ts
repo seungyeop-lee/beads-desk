@@ -31,7 +31,10 @@ test.each(documentDeclarations)("$path $feature 지원 선언은 생산 형식�
 test.each(documentDeclarations)(
   "$path $feature 선언이 빠진 새 생산 형식은 실패한다",
   (declaration) => {
-    const format: FilePreviewFormat = declaration.feature === "diff" ? "diff" : "plain";
+    const format: FilePreviewFormat =
+      declaration.feature === "html" || declaration.feature === "diff"
+        ? declaration.feature
+        : "plain";
     const formats = [...filePreviewFormats(), ["audit", format] as const];
     expect(() =>
       assertDocumentDeclaration(documents.get(declaration.path)!, declaration, formats),

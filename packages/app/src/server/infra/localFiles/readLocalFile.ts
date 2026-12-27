@@ -19,6 +19,16 @@ type LocalFilePart =
   | { status: 416; size: number }
   | Unopened;
 
+/** HTML 주소를 발급하기 전에 파일을 열어 보되, 본문은 브라우저가 그 주소를 요청할 때만 읽습니다. */
+export async function checkLocalFile(
+  workspace: string,
+  path: string,
+): Promise<200 | Unopened["status"]> {
+  const opened = await openAllowedFile(workspace, path);
+  if (opened.status === 200) await opened.file.close();
+  return opened.status;
+}
+
 export async function readLocalFile(workspace: string, path: string): Promise<LocalFile> {
   const opened = await openAllowedFile(workspace, path);
   if (opened.status !== 200) return opened;
