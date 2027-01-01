@@ -4,6 +4,22 @@ All notable changes to beads-desk are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0] - 2027-01-01
+
+### Added
+
+- When `bd` refuses a claim because of open blockers, **Claim** now asks whether to claim the issue anyway.
+
+### Changed
+
+- Schema migration errors now explain when to update other `bd` installations or consult the upgrade guide before migrating.
+
+### Fixed
+
+- Consent in `.beads/.env` no longer triggers a workspace database migration through beads-desk.
+- beads-desk no longer applies schema migrations from a Dolt remote by automatically fast-forwarding the local database.
+- When `bd` refuses to claim or close an issue, the message now shows the reason even if `bd` prints a warning first.
+
 ## [0.26.0] - 2026-12-27
 
 ### Added
