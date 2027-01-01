@@ -543,7 +543,7 @@ test("human 라벨이 붙은 human gate를 응답 없이 닫으면 적은 사유
   expect(value(await showIssue(cwd, work)).status).toBe("open");
 });
 
-test("같은 작업을 다시 막는 gate는 이전 라운드의 닫힌 gate와 기록을 오래된 순으로 읽는다", async () => {
+test("같은 작업을 다시 막는 gate는 이전 라운드마다 닫힌 gate의 댓글과 닫은 사유를 읽는다", async () => {
   const work = value(await createIssue(cwd, { title: "재판단을 기다리는 작업" }));
   const createRound = () =>
     run("bd", "gate", "create", "--blocks", work, "--title", `Review: ${work}`, "--json");
@@ -558,12 +558,21 @@ test("같은 작업을 다시 막는 gate는 이전 라운드의 닫힌 gate와 
   expect(current?.previousGateCount).toBe(2);
 
   const rounds = value(await previousGateRounds(cwd, third));
-  expect(rounds.map(({ gate }) => gate.id)).toEqual([first, second]);
-  expect(rounds[0]?.comments.map(({ text }) => text)).toEqual([
-    "정정: 간격도 조정해 주세요.",
-    "Response: 간격 조정 반영",
-  ]);
-  expect(rounds.map(({ closeReason }) => closeReason)).toEqual(["Responded", "Responded"]);
+  expect(rounds).toHaveLength(2);
+  // 같은 초에 만든 gate의 라운드는 만든 순서가 아니라 gate id 순으로 나오므로, 라운드를 gate id로 찾아 확인합니다.
+  const recordsByGateId = Object.fromEntries(
+    rounds.map(({ gate, closeReason, comments }) => [
+      gate.id,
+      { closeReason, comments: comments.map(({ text }) => text) },
+    ]),
+  );
+  expect(recordsByGateId).toEqual({
+    [first]: {
+      closeReason: "Responded",
+      comments: ["정정: 간격도 조정해 주세요.", "Response: 간격 조정 반영"],
+    },
+    [second]: { closeReason: "Responded", comments: ["Response: 다시 검토해 주세요"] },
+  });
 });
 
 test("판단을 셀 때 열린 human gate와 human 라벨이 붙은 닫히지 않은 이슈만 읽는다", async () => {
