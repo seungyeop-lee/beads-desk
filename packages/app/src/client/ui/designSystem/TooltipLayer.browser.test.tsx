@@ -186,11 +186,7 @@ test("스크롤바 공간을 뺀 좁은 창에서도 긴 도움말이 양쪽 여
   const root = document.documentElement;
   const screen = await render(
     <>
-      {/* Chromium이 OS 설정과 무관하게 스크롤바 폭을 확보하려면 daisyUI의 scrollbar-color도 auto로 바꿔야 한다. */}
-      <style>{`
-        :root { overflow-y: scroll; scrollbar-gutter: stable; scrollbar-color: auto; }
-        :root::-webkit-scrollbar { width: 16px; }
-      `}</style>
+      <style>{":root { overflow-y: scroll; }"}</style>
       <button style={{ position: "fixed", right: 8, top: 8 }} data-tooltip={LONG_DESCRIPTION}>
         스크롤바 옆 안내
       </button>

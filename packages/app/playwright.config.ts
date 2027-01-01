@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { classicScrollbarLaunchOptions } from "./classicScrollbarLaunchOptions";
 import { usesRamDisk } from "./e2e/support/ramDisk";
 import { TIMEOUT_SCALE } from "./e2e/support/stress";
 
@@ -42,9 +43,9 @@ export default defineConfig({
     locale: "ko-KR",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    // Playwright의 기본 headless 실행은 스크롤바를 숨겨, dialog가 열린 동안에만 daisyUI의 scrollbar-gutter 때문에 페이지 폭이 15px 줄어듭니다.
-    // 스크롤바를 보이게 띄워 스크롤바가 자리를 차지하는 브라우저와 같은 배치로 실행합니다.
-    launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] },
+    // 스크롤바를 숨기면 dialog가 열린 동안에만 daisyUI의 scrollbar-gutter 때문에 페이지 폭이 15px 줄어듭니다.
+    // 스크롤바를 내용 위에 겹쳐 표시하면 스크롤한 직후의 스크롤바가 그 아래에 있는 요소의 클릭을 가로챕니다.
+    launchOptions: await classicScrollbarLaunchOptions(),
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });
