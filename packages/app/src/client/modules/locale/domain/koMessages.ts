@@ -169,6 +169,8 @@ export const koMessages: Messages = {
   claim: {
     label: "가져가기",
     hint: "담당자를 나로 정하고 진행 중으로 바꿉니다",
+    confirmForce: (reason) =>
+      `닫히지 않은 선행 이슈가 있어 bd가 가져가기를 거부했습니다.\n\n${reason}\n\n그래도 가져갈까요?`,
   },
   editable: {
     editField: (label) => `${label} 편집`,

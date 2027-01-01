@@ -4,6 +4,7 @@ import {
   addCommentAction,
   addDependencyAction,
   addLabelAction,
+  claimIssueAction,
   closeAsReplacedAction,
   closeIssueAction,
   deferIssueAction,
@@ -15,7 +16,7 @@ import {
   setIssueStatusAction,
   updateIssueAction,
 } from "@/server/web/issues/issueActions";
-import type { CloseIssueResult } from "@/shared/contract/issueActions";
+import type { ClaimIssueResult, CloseIssueResult } from "@/shared/contract/issueActions";
 import { issueEdits, type CloseAsReplacedPrompts, type StatusPrompts } from "./issueEdits";
 import type { IssueWrites } from "./useIssueWrites";
 
@@ -23,6 +24,7 @@ vi.mock("@/server/web/issues/issueActions", () => ({
   addCommentAction: vi.fn<typeof addCommentAction>(),
   addDependencyAction: vi.fn<typeof addDependencyAction>(),
   addLabelAction: vi.fn<typeof addLabelAction>(),
+  claimIssueAction: vi.fn<typeof claimIssueAction>(),
   closeAsReplacedAction: vi.fn<typeof closeAsReplacedAction>(),
   closeIssueAction: vi.fn<typeof closeIssueAction>(),
   deferIssueAction: vi.fn<typeof deferIssueAction>(),
@@ -46,6 +48,15 @@ const blocked: CloseIssueResult = {
   closeBlocked: "otherAssignee",
   error:
     'cannot close demo-1: assignee is "other", actor is "alice"; reclaim or use --force to override',
+};
+const claimBlocked: ClaimIssueResult = {
+  ok: false,
+  claimBlocked: true,
+  error: "cannot claim blocked issue: demo-1 is blocked by [demo-2] (use --force to override)",
+};
+const claimedByOther: ClaimIssueResult = {
+  ok: false,
+  error: "Error updating demo-1: issue already claimed by other",
 };
 let prompts: StatusPrompts;
 
@@ -153,6 +164,55 @@ test("강제로 닫기를 취소하면 다시 요청하지 않고 실패로 돌�
 
   expect(closeIssueAction).toHaveBeenCalledOnce();
   expect(changed).toBe(false);
+});
+
+test("막히지 않은 이슈는 묻지 않고 force 없이 가져간다", async () => {
+  vi.mocked(claimIssueAction).mockResolvedValue({ ok: true, data: null });
+  const confirmForce = vi.fn<(reason: string) => boolean>();
+
+  const claimed = await issueEdits(writes, "demo-1").claim(confirmForce);
+
+  expect(confirmForce).not.toHaveBeenCalled();
+  expect(vi.mocked(claimIssueAction).mock.calls).toEqual([["demo", "demo-1", false]]);
+  expect(claimed).toBe(true);
+});
+
+test("막힌 이슈라 가져가기가 거부되면 bd의 사유로 확인을 받고, 확인한 뒤에만 강제로 가져간다", async () => {
+  const order: string[] = [];
+  vi.mocked(claimIssueAction).mockImplementation(async (_workspace, _id, force) => {
+    order.push(`claim force=${force}`);
+    return force ? { ok: true, data: null } : claimBlocked;
+  });
+
+  const claimed = await issueEdits(writes, "demo-1").claim((reason) => {
+    order.push(`confirm ${reason}`);
+    return true;
+  });
+
+  expect(order).toEqual(["claim force=false", `confirm ${claimBlocked.error}`, "claim force=true"]);
+  expect(claimed).toBe(true);
+});
+
+test("강제로 가져가기를 취소하면 다시 요청하지 않고, 오류를 지우고 실패로 돌려준다", async () => {
+  vi.mocked(claimIssueAction).mockResolvedValue(claimBlocked);
+
+  const claimed = await issueEdits(writes, "demo-1").claim(() => false);
+
+  expect(claimIssueAction).toHaveBeenCalledOnce();
+  expect(writes.dismissError).toHaveBeenCalledOnce();
+  expect(claimed).toBe(false);
+});
+
+test("다른 사람이 가져간 이슈라 거부되면 묻거나 강제로 가져가지 않고 오류를 남긴다", async () => {
+  vi.mocked(claimIssueAction).mockResolvedValue(claimedByOther);
+  const confirmForce = vi.fn<(reason: string) => boolean>();
+
+  const claimed = await issueEdits(writes, "demo-1").claim(confirmForce);
+
+  expect(confirmForce).not.toHaveBeenCalled();
+  expect(claimIssueAction).toHaveBeenCalledOnce();
+  expect(writes.dismissError).not.toHaveBeenCalled();
+  expect(claimed).toBe(false);
 });
 
 test("보류면 기한과 사유를 물어 그대로 보류한다", async () => {

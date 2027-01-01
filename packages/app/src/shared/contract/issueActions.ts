@@ -30,6 +30,11 @@ export const PRIORITIES = [0, 1, 2, 3, 4] as const;
 /** 닫은 이슈 때문에 막혀 있다가 막힘이 풀린 이슈입니다. */
 export type UnblockedIssue = { id: string; title: string };
 
+export type ClaimIssueResult =
+  | ApiResponse<null>
+  /** 닫히지 않은 선행 이슈가 있어 bd가 가져가기를 거부했습니다. force로 다시 요청하면 가져갑니다. */
+  | (ApiFailure & { claimBlocked: true });
+
 export type CloseIssueResult =
   | ApiResponse<UnblockedIssue[]>
   /** bd가 closeBlocked의 이유로 닫기를 거부했습니다. force로 다시 요청하면 닫습니다. */

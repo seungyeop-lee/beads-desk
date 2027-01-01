@@ -191,6 +191,8 @@ export type Messages = {
   claim: {
     label: string;
     hint: string;
+    /** reason은 bd가 알려 준 거부 사유 한 줄입니다. */
+    confirmForce: (reason: string) => string;
   };
   editable: {
     editField: (label: string) => string;

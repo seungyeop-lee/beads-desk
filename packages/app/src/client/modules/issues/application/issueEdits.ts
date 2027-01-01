@@ -8,6 +8,7 @@ import {
   addCommentAction,
   addDependencyAction,
   addLabelAction,
+  claimIssueAction,
   closeAsReplacedAction,
   closeIssueAction,
   deferIssueAction,
@@ -69,6 +70,20 @@ export function issueEdits(writes: IssueWrites, issueId: string) {
       result = await writes.run((workspace) => closeIssueAction(workspace, issueId, reason, true));
     }
     if (result.ok && result.data.length > 0) prompts.announceUnblocked(result.data);
+    return result.ok;
+  };
+
+  /**
+   * 닫히지 않은 선행 이슈 때문에 bd가 가져가기를 거부하면, bd의 거부 사유로 confirmForce에 묻고 확인하면 강제로 가져갑니다.
+   * 묻는 동안 다른 사람이 먼저 가져갔으면 bd가 강제 요청도 거부하므로, 그 오류를 그대로 남깁니다.
+   */
+  const claim = async (confirmForce: (reason: string) => boolean) => {
+    let result = await writes.run((workspace) => claimIssueAction(workspace, issueId, false));
+    if (!result.ok && "claimBlocked" in result) {
+      writes.dismissError();
+      if (!confirmForce(result.error)) return false;
+      result = await writes.run((workspace) => claimIssueAction(workspace, issueId, true));
+    }
     return result.ok;
   };
 
@@ -150,6 +165,8 @@ export function issueEdits(writes: IssueWrites, issueId: string) {
       if (status === "deferred") return defer(prompts);
       return (await writes.run((workspace) => setIssueStatusAction(workspace, issueId, status))).ok;
     },
+
+    claim,
 
     closeAsReplaced,
 

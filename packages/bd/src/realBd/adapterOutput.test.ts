@@ -114,6 +114,63 @@ test("다른 담당자의 이슈를 가져가면 bd의 거부 사유 첫 줄만 
   });
 });
 
+test("선행 이슈가 막는 이슈를 가져가면 막힘 거절로 돌려주고 이슈는 그대로이며, force로는 담당자와 진행 중 상태를 저장한다", async () => {
+  const blocker = value(await createIssue(cwd, { title: "가져가기를 막는 작업" }));
+  const blocked = value(await createIssue(cwd, { title: "막혀 있지만 가져갈 작업" }));
+  value(await addDependency(cwd, blocked, blocker, "blocks"));
+
+  expect(await claimIssue(cwd, blocked)).toMatchObject({
+    ok: false,
+    claimBlocked: true,
+    error: { message: expect.stringContaining(`${blocked} is blocked by [${blocker}]`) },
+  });
+  const refused = value(await showIssue(cwd, blocked));
+  expect(refused.status).toBe("open");
+  expect(refused.assignee).toBeFalsy();
+
+  expect((await claimIssue(cwd, blocked, { force: true })).ok).toBe(true);
+  const claimed = value(await showIssue(cwd, blocked));
+  expect(claimed.status).toBe("in_progress");
+  expect(claimed.assignee).toBeTruthy();
+});
+
+test("막힌 이슈를 다른 actor가 먼저 가져갔으면 force로 가져가도 막힘이 아닌 거절로 돌려주고, 담당자는 바뀌지 않는다", async () => {
+  const blocker = value(await createIssue(cwd, { title: "먼저 끝낼 작업" }));
+  const taken = value(await createIssue(cwd, { title: "남이 먼저 가져간 막힌 작업" }));
+  value(await addDependency(cwd, taken, blocker, "blocks"));
+  await run("bd", "--actor", "someone-else", "update", taken, "--claim", "--force");
+
+  for (const force of [false, true]) {
+    const result = await claimIssue(cwd, taken, { force });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining("already claimed by someone-else") },
+    });
+    expect(result).not.toHaveProperty("claimBlocked");
+  }
+  expect(value(await showIssue(cwd, taken))).toMatchObject({
+    status: "in_progress",
+    assignee: "someone-else",
+  });
+});
+
+test("다른 프로젝트의 이슈가 막는 이슈는 force로도 가져갈 수 없어, 경고를 뺀 사유만 담은 막힘이 아닌 거절로 돌려준다", async () => {
+  const id = value(await createIssue(cwd, { title: "다른 프로젝트를 기다리는 작업" }));
+  const external = "external:other-project:api";
+  await run("bd", "dep", "add", id, external);
+
+  for (const force of [false, true]) {
+    const result = await claimIssue(cwd, id, { force });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining(`${id} is blocked by [${external}]`) },
+    });
+    expect(result).not.toHaveProperty("claimBlocked");
+  }
+  // 이 의존이 남아 있으면 bd가 뒤따르는 테스트의 명령마다 경고를 씁니다.
+  await run("bd", "dep", "remove", id, external);
+});
+
 test("pinned 이슈를 닫으면 bd가 덧붙인 JSON 실패 요약 없이 pinned 거절로 돌려주고, 이슈는 닫히지 않는다", async () => {
   const id = value(await createIssue(cwd, { title: "고정한 작업" }));
   await run("bd", "update", id, "--status=pinned");

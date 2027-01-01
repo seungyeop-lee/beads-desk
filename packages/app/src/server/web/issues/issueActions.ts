@@ -20,6 +20,7 @@ import {
 import type { IssueStatus } from "@beads-desk/bd/issue";
 import type { ApiResponse } from "@/shared/contract/apiResponse";
 import type {
+  ClaimIssueResult,
   CloseIssueResult,
   DeferUntil,
   IssueChanges,
@@ -37,7 +38,7 @@ import {
   isReplacement,
   isString,
 } from "./issueActionGuards";
-import { write, writeClose } from "./issueActionWrites";
+import { write, writeClaim, writeClose } from "./issueActionWrites";
 
 export async function updateIssueAction(
   workspace: string,
@@ -77,9 +78,13 @@ export async function deferIssueAction(
 }
 
 /** 담당자를 bd를 실행한 사람으로 정하고 진행 중으로 바꿉니다. */
-export async function claimIssueAction(workspace: string, issueId: string) {
-  if (!isString(issueId)) return invalidRequest();
-  return write(workspace, (cwd) => claimIssue(cwd, issueId));
+export async function claimIssueAction(
+  workspace: string,
+  issueId: string,
+  force: boolean,
+): Promise<ClaimIssueResult> {
+  if (!isString(issueId) || typeof force !== "boolean") return invalidRequest();
+  return writeClaim(workspace, (cwd) => claimIssue(cwd, issueId, { force }));
 }
 
 /** 사유가 비어 있으면 bd 기본 사유로 닫습니다. */

@@ -1,10 +1,10 @@
-import { type BdOutcome, type CloseOutcome } from "@beads-desk/bd";
+import { type BdOutcome, type ClaimOutcome, type CloseOutcome } from "@beads-desk/bd";
 import { findWorkspace } from "@/server/infra/runtime/serverRuntime";
 import { checkWorkspaceChangesNow } from "@/server/infra/workspaceChanges/workspaceChangeFeed";
 import { bdErrorMessage, serverMessages } from "@/server/web/locale/serverMessages";
 import { mapBdOutcome } from "@/server/web/http/routeResponse";
 import type { ApiFailure, ApiResponse } from "@/shared/contract/apiResponse";
-import type { CloseIssueResult } from "@/shared/contract/issueActions";
+import type { ClaimIssueResult, CloseIssueResult } from "@/shared/contract/issueActions";
 import { isString } from "./issueActionGuards";
 
 /**
@@ -18,6 +18,20 @@ export async function write<T>(
   const cwd = workspaceRootOf(workspace);
   if (cwd === null) return unknownWorkspace(workspace);
   return finish(cwd, await run(cwd));
+}
+
+/** 가져가기 결과를 ClaimIssueResult 계약으로 조립합니다. */
+export async function writeClaim(
+  workspace: unknown,
+  run: (cwd: string) => Promise<ClaimOutcome>,
+): Promise<ClaimIssueResult> {
+  const cwd = workspaceRootOf(workspace);
+  if (cwd === null) return unknownWorkspace(workspace);
+  const result = await run(cwd);
+  if (!result.ok && "claimBlocked" in result) {
+    return { ok: false, claimBlocked: true, error: result.error.message.trim() };
+  }
+  return finish(cwd, result);
 }
 
 /** 닫기 결과를 CloseIssueResult 계약으로 조립합니다. 막힘이 풀린 이슈는 화면이 쓰는 id와 제목만 남깁니다. */

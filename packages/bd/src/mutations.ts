@@ -166,16 +166,32 @@ export function deferIssue(
   return write(cwd, args, [issueId]);
 }
 
+export type ClaimOutcome =
+  | BdOutcome<null>
+  /** 닫히지 않은 선행 이슈가 있어 bd가 가져가기를 거부했습니다. force로 다시 요청하면 가져갑니다. */
+  | { ok: false; claimBlocked: true; error: BdCommandError };
+
+// cannot claim blocked issue: <id> is blocked by [<id> ...] (use --force to override)
+// 다른 프로젝트의 이슈(external:...)가 막으면 bd는 --force로도 거부하고, 이때는 사유를 "cannot close blocked issue"로 씁니다.
+const CLAIM_BLOCKED = /cannot claim blocked issue/i;
+
 /**
- * 담당자를 bd를 실행한 사람으로 정하고 상태를 in_progress로 바꿉니다. 다른 사람에게 지정된 이슈와 closed, deferred, blocked 이슈는 bd가 거부합니다.
+ * 담당자를 bd를 실행한 사람으로 정하고 상태를 in_progress로 바꿉니다. 다른 사람에게 지정된 이슈와 상태가 closed, deferred, blocked인 이슈는 force를 줘도 bd가 거부합니다.
  * 담당자 이름은 bd가 `$BEADS_ACTOR`, git user.name, `$USER` 순서로 정합니다.
  */
-export async function claimIssue(cwd: string, issueId: string): Promise<BdOutcome<null>> {
-  const result = await write(cwd, ["update", "--claim"], [issueId]);
-  if (result.ok) return result;
+export async function claimIssue(
+  cwd: string,
+  issueId: string,
+  options: { force?: boolean } = {},
+): Promise<ClaimOutcome> {
+  const command = ["update", "--claim"];
+  if (options.force) command.push("--force");
+  const result = await write(cwd, command, [issueId]);
+  if (result.ok || !("message" in result.error)) return result;
   // migration 거절은 여러 줄 전체가 할 일을 알려 주는 원문이라 그대로 둡니다.
-  if ("message" in result.error && result.error.schemaMigration) return result;
-  return withErrorMessage(result, refusalReason);
+  if (result.error.schemaMigration) return result;
+  const refused = withErrorMessage(result, refusalReason);
+  return CLAIM_BLOCKED.test(result.error.message) ? { ...refused, claimBlocked: true } : refused;
 }
 
 export type CloseOutcome =
@@ -328,14 +344,12 @@ async function write(
   return result.ok ? { ok: true, value: null } : result;
 }
 
-const PERMISSION_WARNING = /^Warning: .* has permissions \d+ \(recommended: \d+\)\. Run: chmod /;
-
 /**
- * 화면이 한 줄로 보여 주는 bd의 거부 사유입니다. bd는 사유를 첫 줄에 쓰지만 `.beads` 권한이 0700이 아니면
- * 그 앞에 권한 경고를 씁니다. 경고는 거절한 이유가 아니라 뺍니다.
+ * 화면이 한 줄로 보여 주는 bd의 거부 사유입니다. bd는 사유를 첫 줄에 쓰지만, `.beads` 권한이 0700이 아니거나
+ * workspace에 다른 프로젝트의 이슈를 기다리는 이슈가 있으면 그 앞에 `Warning:` 줄을 씁니다. 경고는 거절한 이유가 아니라 뺍니다.
  */
 function refusalReason(message: string): string {
-  return message.split("\n").find((line) => !PERMISSION_WARNING.test(line)) ?? "";
+  return message.split("\n").find((line) => !line.startsWith("Warning: ")) ?? "";
 }
 
 /** bd가 남긴 오류 메시지만 고칩니다. bd가 거부 사유 뒤에 덧붙여 출력하는 문구를 정리할 때 씁니다. */

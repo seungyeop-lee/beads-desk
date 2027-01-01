@@ -248,6 +248,47 @@ describe("claimIssue", () => {
     });
   });
 
+  test("닫히지 않은 선행 이슈 때문에 거부하면 force로 가져갈 수 있는 막힘 거절로 돌려주고, 사유에서 앞의 경고와 뒤의 실패 요약을 뺀다", async () => {
+    // bd 1.5.1은 workspace에 다른 프로젝트의 이슈를 기다리는 이슈가 있으면 명령마다 stderr 앞에 이 경고를 씁니다.
+    const warning =
+      'Warning: external project "other" is unavailable; its capability dependencies remain blocking';
+    const reason =
+      "cannot claim blocked issue: demo-1 is blocked by [demo-2] (use --force to override)";
+    await useFakeBd({
+      "update --claim --json -- demo-1": {
+        stderr: `${warning}\n${reason}\n{"error":"1 of 1 issues failed to update","failed":[{"id":"demo-1","error":"${reason}"}],"schema_version":1}`,
+        code: 1,
+      },
+    });
+
+    expect(await claimIssue(fakeBd.workDir, "demo-1")).toEqual({
+      ok: false,
+      claimBlocked: true,
+      error: { message: reason, exitCode: 1 },
+    });
+  });
+
+  test("다른 프로젝트의 이슈 때문에 거부하면 force로도 가져갈 수 없으므로 막힘 거절로 돌려주지 않는다", async () => {
+    const reason = "cannot close blocked issue: demo-1 is blocked by [external:other:api]";
+    await useFakeBd({
+      "update --claim --json -- demo-1": {
+        stderr: `Error updating demo-1: ${reason}\n{"error":"1 of 1 issues failed to update","failed":[{"id":"demo-1","error":"updating issue: ${reason}"}],"schema_version":1}`,
+        code: 1,
+      },
+    });
+
+    expect(await claimIssue(fakeBd.workDir, "demo-1")).toEqual({
+      ok: false,
+      error: { message: `Error updating demo-1: ${reason}`, exitCode: 1 },
+    });
+  });
+
+  test("force를 주면 막는 이슈가 있어도 가져간다", async () => {
+    await useFakeBd({ "update --claim --force --json -- demo-1": {} });
+
+    expect(await claimIssue(fakeBd.workDir, "demo-1", { force: true })).toEqual(succeeded);
+  });
+
   test("bd가 여러 줄로 schema migration을 요구하며 거부하면 원문 전체를 migration 거절로 돌려준다", async () => {
     // bd 1.4.0이 schema v66 DB에서 bd update --claim을 거절하며 남긴 원문입니다.
     const refusal = `This database is at schema v66; this bd release uses schema v74.

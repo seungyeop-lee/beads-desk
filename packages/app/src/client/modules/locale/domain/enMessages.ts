@@ -175,6 +175,8 @@ export const enMessages: Messages = {
   claim: {
     label: "Claim",
     hint: "Assign it to you and set it in progress",
+    confirmForce: (reason) =>
+      `bd refused to claim this issue because it has open blockers.\n\n${reason}\n\nClaim it anyway?`,
   },
   editable: {
     editField: (label) => `Edit ${label}`,

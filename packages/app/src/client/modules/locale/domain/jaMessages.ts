@@ -180,6 +180,8 @@ export const jaMessages: Messages = {
   claim: {
     label: "引き受ける",
     hint: "担当者を自分にして進行中に変更します",
+    confirmForce: (reason) =>
+      `未クローズの先行イシューがあるため、bd が引き受けを拒否しました。\n\n${reason}\n\nそれでも引き受けますか?`,
   },
   editable: {
     editField: (label) => `${label}を編集`,

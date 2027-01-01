@@ -171,15 +171,35 @@ describe("claimIssueAction", () => {
   test("이슈를 가져가고 다른 화면에 알린다", async () => {
     vi.mocked(bd.claimIssue).mockResolvedValue(written);
 
-    const result = await claimIssueAction(routeApiWorkspaceSlug, "demo-1");
+    const result = await claimIssueAction(routeApiWorkspaceSlug, "demo-1", true);
 
-    expect(bd.claimIssue).toHaveBeenCalledWith("/workspace", "demo-1");
+    expect(bd.claimIssue).toHaveBeenCalledWith("/workspace", "demo-1", { force: true });
     expect(result).toEqual({ ok: true, data: null });
     expect(checkWorkspaceChangesNow).toHaveBeenCalledWith("/workspace");
   });
 
-  test("문자열이 아닌 id는 거부한다", async () => {
-    const result = await claimIssueAction(routeApiWorkspaceSlug, 1 as unknown as string);
+  test("막힌 이슈라 거부되면 막힘 표시와 bd의 사유를 돌려주고 변경 확인은 하지 않는다", async () => {
+    vi.mocked(bd.claimIssue).mockResolvedValue({
+      ok: false,
+      claimBlocked: true,
+      error: { message: "cannot claim blocked issue: demo-1\n", exitCode: 1 },
+    });
+
+    const result = await claimIssueAction(routeApiWorkspaceSlug, "demo-1", false);
+
+    expect(result).toEqual({
+      ok: false,
+      claimBlocked: true,
+      error: "cannot claim blocked issue: demo-1",
+    });
+    expect(checkWorkspaceChangesNow).not.toHaveBeenCalled();
+  });
+
+  test.each<[string, unknown, unknown]>([
+    ["문자열이 아닌 id", 1, false],
+    ["boolean이 아닌 force", "demo-1", "true"],
+  ])("%s는 거부한다", async (_case, id, force) => {
+    const result = await claimIssueAction(routeApiWorkspaceSlug, id as string, force as boolean);
 
     expect(bd.claimIssue).not.toHaveBeenCalled();
     expect(result).toEqual({ ok: false, error: "요청 형식이 올바르지 않습니다." });

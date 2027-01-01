@@ -38,6 +38,7 @@ export {
   addDependency,
   addLabel,
   claimIssue,
+  type ClaimOutcome,
   closeAsReplaced,
   closeIssue,
   type CloseOutcome,
