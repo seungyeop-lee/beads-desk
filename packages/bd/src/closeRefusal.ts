@@ -1,7 +1,7 @@
 /**
  * bd가 이슈 닫기를 거절한 종류입니다. 모두 force로 다시 요청하면 닫힙니다.
  * - `openChildrenOrBlockers`: 열린 하위 이슈나 닫히지 않은 선행 이슈가 있습니다.
- * - `otherAssignee`: 이슈의 담당자가 bd를 실행한 actor와 다릅니다.
+ * - `otherAssignee`: 다른 actor가 가져가 진행 중인 이슈입니다. 담당자만 지정된 열린 이슈는 거절하지 않습니다.
  * - `pinned`: 이슈가 pinned입니다.
  * - `other`: gate 조건처럼 따로 구분하지 않는 거절입니다.
  */

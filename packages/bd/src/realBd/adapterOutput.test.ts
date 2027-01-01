@@ -152,18 +152,29 @@ test("조건이 남은 gate를 닫으면 bd가 거부 사유를 담은 거절로
   expect((await closeIssue(cwd, gate.id, { reason: "", force: true })).ok).toBe(true);
 });
 
-test("다른 담당자의 이슈와 선행 이슈가 열린 이슈를 닫으면 bd의 거부 사유에 맞는 종류로 거절을 돌려준다", async () => {
-  const assigned = value(await createIssue(cwd, { title: "남이 맡은 작업" }));
-  await run("bd", "update", assigned, "--assignee", "someone-else");
+test("다른 actor가 claim한 이슈와 선행 이슈가 열린 이슈를 닫으면 bd의 거부 사유에 맞는 종류로 거절을 돌려준다", async () => {
+  const claimed = value(await createIssue(cwd, { title: "남이 가져간 작업" }));
+  await run("bd", "--actor", "someone-else", "update", claimed, "--claim");
   const blocker = value(await createIssue(cwd, { title: "먼저 할 작업" }));
   const blocked = value(await createIssue(cwd, { title: "나중에 할 작업" }));
   value(await addDependency(cwd, blocked, blocker, "blocks"));
 
-  expect(await closeIssue(cwd, assigned, { reason: "" })).toMatchObject({
+  expect(await closeIssue(cwd, claimed, { reason: "" })).toMatchObject({
     closeBlocked: "otherAssignee",
   });
   expect(await closeIssue(cwd, blocked, { reason: "" })).toMatchObject({
     closeBlocked: "openChildrenOrBlockers",
+  });
+});
+
+test("담당자만 지정된 열린 이슈는 담당자가 아니어도 거절 없이 닫힌다", async () => {
+  const id = value(await createIssue(cwd, { title: "담당자만 지정한 작업" }));
+  await run("bd", "update", id, "--assignee", "someone-else");
+
+  expect((await closeIssue(cwd, id, { reason: "" })).ok).toBe(true);
+  expect(value(await showIssue(cwd, id))).toMatchObject({
+    status: "closed",
+    assignee: "someone-else",
   });
 });
 
