@@ -304,40 +304,40 @@ cat "${state}"`,
   });
 
   // Windows는 환경 변수 이름의 대소문자를 구분하지 않으므로, 대소문자를 섞은 이름도 bd에는 같은 DB 위치와 migration 동의로 전달됩니다.
-  // 그래서 가짜 bd는 지워야 하는 변수를 이름의 대소문자와 관계없이 셉니다.
+  // 그래서 가짜 bd는 지우거나 꺼야 하는 변수를 이름의 대소문자와 관계없이 찾습니다.
   test.each([
     {
       nameCase: "대문자 이름",
       dbLocation: ["BEADS_DIR", "BEADS_DB", "BD_DB"],
-      migrationConsent: ["BD_ALLOW_MIGRATE", "BD_ALLOW_REMOTE_MIGRATE"],
+      migrationAllowed: ["BD_ALLOW_MIGRATE", "BD_ALLOW_REMOTE_MIGRATE", "BD_SMART_GATE"],
     },
     {
       nameCase: "대소문자를 섞은 이름",
       dbLocation: ["Beads_Dir", "beads_db", "Bd_Db"],
-      migrationConsent: ["Bd_Allow_Migrate", "bd_allow_remote_migrate"],
+      migrationAllowed: ["Bd_Allow_Migrate", "bd_allow_remote_migrate", "Bd_Smart_Gate"],
     },
   ])(
-    "$nameCase: 셸에서 물려받은 bd 설정 가운데 출력 형태를 바꾸는 값은 고정하고, DB 위치와 migration 동의는 지우고, 나머지는 그대로 넘긴다",
-    async ({ dbLocation, migrationConsent }) => {
+    "$nameCase: 셸에서 물려받은 bd 설정 가운데 출력 형태를 바꾸는 값은 고정하고, DB 위치는 지우고, migration을 허용하는 값은 끄고, 나머지는 그대로 넘긴다",
+    async ({ dbLocation, migrationAllowed }) => {
       await useFakeBd(
         [
           'echo "envelope=$BD_JSON_ENVELOPE json=$BD_JSON"',
           "echo \"db_location=$(env | grep -ciE '^(beads_dir|beads_db|bd_db)=')\"",
-          "echo \"migration_consent=$(env | grep -ciE '^bd_allow_(remote_)?migrate=')\"",
+          "env | grep -iE '^bd_(allow_(remote_)?migrate|smart_gate)=' | sort",
           'echo "readonly=$BD_READONLY actor=$BEADS_ACTOR"',
         ].join("\n"),
       );
       vi.stubEnv("BD_JSON_ENVELOPE", "1");
       vi.stubEnv("BD_JSON", "true");
       for (const name of dbLocation) vi.stubEnv(name, "/elsewhere/.beads");
-      for (const name of migrationConsent) vi.stubEnv(name, "1");
+      for (const name of migrationAllowed) vi.stubEnv(name, "1");
       vi.stubEnv("BD_READONLY", "true");
       vi.stubEnv("BEADS_ACTOR", "someone");
 
       const result = await runBd(["list"], { cwd: fakeBd.workDir });
 
       expect(result.stdout).toBe(
-        "envelope=0 json=false\ndb_location=0\nmigration_consent=0\nreadonly=true actor=someone\n",
+        "envelope=0 json=false\ndb_location=0\nBD_ALLOW_MIGRATE=0\nBD_ALLOW_REMOTE_MIGRATE=0\nBD_SMART_GATE=0\nreadonly=true actor=someone\n",
       );
     },
   );

@@ -10,14 +10,24 @@ import {
   closeAsReplaced,
   closeIssue,
   createIssue,
+  duplicateCandidates,
   exportedIssues,
+  issueEvents,
+  lintFindings,
   listIssues,
+  openChangeFingerprint,
+  openGates,
+  orphanIssues,
+  readyIssues,
+  retainedJournalRecords,
+  showIssue,
+  staleIssues,
   updateIssueFields,
   type BdOutcome,
 } from "..";
 import { freePort, metadataPath, pointToServer } from "./doltServer.testkit";
 
-// 설치된 bd가 이전 schema의 DB를 실제로 거절하게 만들어, 거절 종류를 읽는지 확인합니다.
+// 설치된 bd가 이전 schema의 DB를 실제로 거절하게 만들어, 거절 종류를 읽는지와 앱이 실행한 명령이 DB를 migration하지 않는지 확인합니다.
 // 임시 DB에서 마지막 migration의 기록을 지우면 bd는 그 DB를 한 단계 이전 schema로 봅니다.
 // Dolt 서버의 읽기는 이슈를 읽는 데 필요한 열이 없을 만큼 이전 schema일 때만 거절되므로, issues의 열도 하나 지웁니다.
 // shared server의 거절은 이 DB를 임시 포트의 dolt sql-server로 열어 재현하고, 같은 서버에 remote를 등록한 사본도 둡니다.
@@ -28,6 +38,8 @@ let embedded: string;
 let served: string;
 let servedWithRemote: string;
 let ownServer: string;
+let database: string;
+let previousVersion: number;
 let issueId: string;
 let otherId: string;
 let server: ChildProcess | undefined;
@@ -47,7 +59,7 @@ beforeAll(async () => {
   const metadata: Record<string, unknown> = JSON.parse(
     await readFile(metadataPath(embedded), "utf8"),
   );
-  const database = String(metadata.dolt_database);
+  database = String(metadata.dolt_database);
   const databaseDir = join(embedded, ".beads", "embeddeddolt", database);
   await execFileAsync(
     "dolt",
@@ -58,6 +70,7 @@ beforeAll(async () => {
     ],
     { cwd: databaseDir },
   );
+  previousVersion = await schemaVersion(databaseDir);
 
   const dataDir = join(root, "server-data");
   const databaseWithRemote = `${database}_remote`;
@@ -149,10 +162,7 @@ test.each(READS)(
 );
 
 test("bd가 직접 띄운 서버의 읽기가 거절되면, remote가 이미 migration되었고 .beads/.env에 migration 동의가 있어도 DB를 migration하지 않고 종류를 읽는다", async () => {
-  await writeFile(
-    join(ownServer, ".beads", ".env"),
-    "BD_ALLOW_MIGRATE=1\nBD_ALLOW_REMOTE_MIGRATE=1\n",
-  );
+  await consentToMigration(ownServer);
   expect(await listIssues(ownServer, [])).toEqual(remoteRefusal());
   // DB가 migration되었다면 두 번째 읽기는 성공합니다.
   expect(await listIssues(ownServer, [])).toEqual(remoteRefusal());
@@ -172,6 +182,96 @@ test("workspace에 MIGRATION-FREEZE 파일이 있으면 bd가 읽기만 허용�
     await rm(marker);
   }
 });
+
+const SCREEN_COMMANDS: [string, (cwd: string) => Promise<unknown>][] = [
+  ["변경 감시", readChangeFingerprint],
+  ["목록", (cwd) => listIssues(cwd, [])],
+  ["ready 목록", readyIssues],
+  ["이슈 상세", (cwd) => showIssue(cwd, issueId)],
+  ["이슈 이력", (cwd) => issueEvents(cwd, issueId)],
+  ["gate 목록", openGates],
+  ["bd export", exportedIssues],
+  ["이벤트 기록", retainedJournalRecords],
+  ["오래된 이슈", (cwd) => staleIssues(cwd, 30)],
+  ["orphan 이슈", orphanIssues],
+  ["lint", lintFindings],
+  ["중복 후보", duplicateCandidates],
+  ["만들기", (cwd) => createIssue(cwd, { title: "만들지 못할 작업" })],
+];
+
+test.each<[string, () => Promise<{ workspace: string; databaseDir: string }>]>([
+  [
+    "embedded mode의 workspace가 .beads/.env로 migration에 동의함",
+    async () => {
+      const workspace = join(root, "embedded-consent");
+      await cp(embedded, workspace, { recursive: true });
+      await consentToMigration(workspace);
+      return {
+        workspace,
+        databaseDir: join(workspace, ".beads", "embeddeddolt", database),
+      };
+    },
+  ],
+  [
+    "dolt sql-server의 DB를 쓰는 workspace가 .beads/.env로 migration에 동의함",
+    async () => {
+      const workspace = join(root, "served-consent");
+      await cp(served, workspace, { recursive: true });
+      await consentToMigration(workspace);
+      return { workspace, databaseDir: join(root, "server-data", database) };
+    },
+  ],
+  [
+    "bd가 직접 띄운 서버의 DB보다 remote가 먼저 migration됨",
+    async () => {
+      await rm(join(ownServer, ".beads", ".env"), { force: true });
+      return { workspace: ownServer, databaseDir: join(ownServer, ".beads", "dolt", database) };
+    },
+  ],
+])(
+  "%s: 화면이 실행하는 조회와 변경 감시, 쓰기가 이전 schema의 DB를 migration하지 않는다",
+  async (_state, prepare) => {
+    const { workspace, databaseDir } = await prepare();
+    for (const [command, run] of SCREEN_COMMANDS) {
+      await run(workspace);
+      expect({ command, version: await schemaVersion(databaseDir) }).toEqual({
+        command,
+        version: previousVersion,
+      });
+    }
+  },
+  60_000,
+);
+
+async function readChangeFingerprint(cwd: string): Promise<void> {
+  const opened = await openChangeFingerprint(cwd);
+  if (!opened.ok) throw new Error(JSON.stringify(opened.error));
+  await opened.value();
+}
+
+async function consentToMigration(workspace: string): Promise<void> {
+  await writeFile(
+    join(workspace, ".beads", ".env"),
+    "BD_ALLOW_MIGRATE=1\nBD_ALLOW_REMOTE_MIGRATE=1\n",
+  );
+}
+
+/** 서버가 실행 중인 DB이면 Dolt CLI가 그 서버에 연결해 읽습니다. */
+async function schemaVersion(databaseDir: string): Promise<number> {
+  const { stdout } = await execFileAsync(
+    "dolt",
+    [
+      "sql",
+      "--result-format",
+      "json",
+      "--query",
+      "select max(version) as v from schema_migrations",
+    ],
+    { cwd: databaseDir },
+  );
+  // 서버에 연결해 읽은 값은 문자열로 출력됩니다.
+  return Number(JSON.parse(stdout).rows[0].v);
+}
 
 function readOnlyOpenRefusal(kind: string) {
   return {

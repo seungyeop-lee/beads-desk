@@ -22,8 +22,6 @@ export type RunBdOptions = {
   write?: boolean;
   /** 변경 감시가 DB 상태를 읽는 실행이면 true입니다. 화면 조회보다 먼저 실행하고, 대기 중인 쓰기보다는 뒤에 실행합니다. */
   watch?: boolean;
-  /** 이 실행에서만 bd에 더 넘길 환경 변수입니다. */
-  env?: Record<string, string>;
 };
 
 /**
@@ -80,13 +78,13 @@ const DOLT_START_COOLDOWN_MS = 30_000;
  */
 export function runBd(args: string[], options: RunBdOptions): Promise<BdResult> {
   return serialized(args, options, async () => {
-    const result = await spawnBd(args, options.cwd, options.env);
+    const result = await spawnBd(args, options.cwd);
     if (
       result.code !== 0 &&
       DOLT_UNREACHABLE.test(failureReason(result) ?? "") &&
       (await startDoltServer(options.cwd))
     ) {
-      return spawnBd(args, options.cwd, options.env);
+      return spawnBd(args, options.cwd);
     }
     return result;
   });
@@ -96,7 +94,7 @@ type BdProcessState = {
   writes: (() => Promise<void>)[];
   watchReads: (() => Promise<void>)[];
   reads: (() => Promise<void>)[];
-  /** 아직 시작하지 않은 화면 조회의 결과입니다. 키는 cwd, 환경 변수, 인자입니다. */
+  /** 아직 시작하지 않은 화면 조회의 결과입니다. 키는 cwd와 인자입니다. */
   waitingReads: Map<string, Promise<BdResult>>;
   running: boolean;
   lastDoltStartAt: Map<string, number>;
@@ -139,7 +137,7 @@ function serialized(
 
   // 이미 시작한 조회는 이 호출보다 먼저 끝난 쓰기를 읽지 못했을 수 있어 붙지 않습니다.
   // 아직 시작하지 않은 조회는 이 호출 뒤에 시작하고 기다리는 쓰기도 그보다 먼저 실행되므로, 붙어도 새 값을 받습니다.
-  const key = JSON.stringify([options.cwd, options.env, ...args]);
+  const key = JSON.stringify([options.cwd, ...args]);
   const waiting = state.waitingReads.get(key);
   if (waiting) return waiting;
 
@@ -197,11 +195,7 @@ async function bdStartsDoltServer(cwd: string): Promise<boolean> {
 }
 
 // 대화형 UI 요청마다 Dolt auto-push가 일어나지 않도록 항상 sandbox mode로 실행합니다.
-function spawnBd(
-  args: string[],
-  cwd: string,
-  extraEnv?: Record<string, string>,
-): Promise<BdResult> {
+function spawnBd(args: string[], cwd: string): Promise<BdResult> {
   let bin: string;
   try {
     bin = bdBin();
@@ -213,7 +207,7 @@ function spawnBd(
     // spawn을 정적 분석하면 Turbopack이 프로젝트 전체를 server 출력 추적 대상에 넣습니다.
     const child = spawn(/*turbopackIgnore: true*/ bin, ["--sandbox", ...args], {
       cwd,
-      env: { ...bdEnv(), ...extraEnv },
+      env: bdEnv(),
       shell: false,
       windowsHide: true,
     });
@@ -251,30 +245,38 @@ function signalExitCode(signal: NodeJS.Signals | null): number {
 const DB_LOCATION_ENV = new Set(["BEADS_DIR", "BEADS_DB", "BD_DB"]);
 
 /**
- * bd에 schema migration 동의를 미리 주는 변수입니다. bd 1.4.0은 어떤 명령에서든 이 값이 있으면 이전 schema의 DB를 묻지 않고 migration하고,
- * `BD_ALLOW_REMOTE_MIGRATE`는 shared server와 remote-migrate gate까지 통과시킵니다.
- * migration은 되돌릴 수 없으므로, 사용자가 셸에 둔 동의 때문에 화면 조회 한 번으로 workspace DB가 migration되지 않게 지웁니다.
+ * bd가 이전 schema의 DB를 묻지 않고 migration하게 하는 변수를 끈 값입니다. bd는 DB를 쓰기 가능하게 여는 명령이면 조회에서도 migration합니다.
+ * migration은 되돌릴 수 없고 이전 버전의 bd는 migration한 DB를 열지 못하므로, 사용자가 터미널에서 직접 실행할 때만 일어나야 합니다.
+ * - `BD_ALLOW_MIGRATE`와 `BD_ALLOW_REMOTE_MIGRATE`는 migration 동의입니다. bd는 환경에 없는 변수를 workspace의 `.beads/.env`에서 읽으므로,
+ *   지우면 그 파일에 적은 동의가 적용됩니다.
+ * - `BD_SMART_GATE`는 기본으로 켜져 있습니다. 켜져 있으면 bd는 다른 clone이 remote에 올린 migration을 로컬 DB에 fast-forward로 받습니다.
+ *   끄면 bd는 remote를 둔 DB의 상태를 구분하지 않고 같은 사유로 거절합니다.
  */
-const MIGRATION_CONSENT_ENV = new Set(["BD_ALLOW_MIGRATE", "BD_ALLOW_REMOTE_MIGRATE"]);
+const REFUSE_MIGRATION_ENV = {
+  BD_ALLOW_MIGRATE: "0",
+  BD_ALLOW_REMOTE_MIGRATE: "0",
+  BD_SMART_GATE: "0",
+};
 
 // bd는 설정 key마다 `BD_<KEY>` 환경 변수를 읽으므로, 사용자가 셸에 export한 bd 설정이 서버를 거쳐 bd까지 전달됩니다.
-// 그중 adapter가 해석하는 출력 형태를 바꾸는 값은 고정하고, 다른 DB를 가리키는 값과 migration 동의는 지웁니다.
+// 그중 adapter가 해석하는 출력 형태를 바꾸는 값은 고정하고, 다른 DB를 가리키는 값은 지우고, migration을 허용하는 값은 끕니다.
 // `BD_READONLY`, `BEADS_ACTOR`, Dolt 서버 접속 정보처럼 사용자가 의도해서 둔 설정은 그대로 넘깁니다.
 function bdEnv(): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  // Windows는 환경 변수 이름의 대소문자를 구분하지 않아 `Beads_Dir`나 `Bd_Allow_Migrate`도 bd에 같은 값으로 전달되므로, 이름은 대문자로 바꿔 비교합니다.
+  for (const key of Object.keys(env)) {
+    const name = key.toUpperCase();
+    if (DB_LOCATION_ENV.has(name) || name in REFUSE_MIGRATION_ENV) delete env[key];
+  }
+  return {
+    ...env,
+    ...REFUSE_MIGRATION_ENV,
     // `BD_JSON_ENVELOPE=1`이면 `--json` 출력이 `{"data": ...}`로 감싸져, adapter가 이슈를 하나도 찾지 못합니다.
     BD_JSON_ENVELOPE: "0",
     // json 설정이 켜지면 `--json`을 주지 않은 `bd version`도 JSON을 출력합니다.
     // 지우지 않고 false로 두어야 workspace의 config.yaml에서 켠 값까지 덮어씁니다. 명령에 준 `--json`은 이 값보다 우선합니다.
     BD_JSON: "false",
   };
-  // Windows는 환경 변수 이름의 대소문자를 구분하지 않아 `Beads_Dir`나 `Bd_Allow_Migrate`도 bd에 같은 값으로 전달되므로, 이름은 대문자로 바꿔 비교합니다.
-  for (const key of Object.keys(env)) {
-    const name = key.toUpperCase();
-    if (DB_LOCATION_ENV.has(name) || MIGRATION_CONSENT_ENV.has(name)) delete env[key];
-  }
-  return env;
 }
 
 /** bd를 실행하고 JSON 출력을 해석합니다. */
@@ -332,17 +334,6 @@ export async function commandError(
 }
 
 /**
- * 아래 값이 없으면 bd sql이 DB를 쓰기 가능하게 열면서 묻지 않고 migration할 수 있습니다.
- * - bd는 환경에 없는 변수를 workspace의 `.beads/.env`에서 읽으므로, migration 동의는 bdEnv처럼 지우지 않고 끈 값으로 넘깁니다.
- * - bd는 remote가 이미 migration되었으면 로컬 DB를 그 schema로 fast-forward합니다. `BD_SMART_GATE`를 끄면 그 대신 거절합니다.
- */
-const REFUSE_MIGRATION_ENV = {
-  BD_ALLOW_MIGRATE: "0",
-  BD_ALLOW_REMOTE_MIGRATE: "0",
-  BD_SMART_GATE: "0",
-};
-
-/**
  * 읽기 거절 문장은 DB의 종류와 관계없이 같으므로, 같은 DB를 쓰기 가능하게 열게 해 거절 종류가 든 JSON을 받습니다.
  * `BD_READONLY`를 켠 환경에서는 bd sql도 읽기 전용으로 열려 같은 문장으로 거절되고, `MIGRATION-FREEZE` 파일이 있는 workspace에서는
  * bd가 DB를 열기 전에 bd sql을 막습니다. 이렇게 거절 JSON을 받지 못하면 null을 돌려줍니다.
@@ -350,10 +341,7 @@ const REFUSE_MIGRATION_ENV = {
 async function writableOpenRefusal(
   options: RunBdOptions,
 ): Promise<{ message: string; schemaMigration?: PendingSchemaMigration } | null> {
-  const result = await runBd(["sql", "--json", "SELECT 1"], {
-    ...options,
-    env: REFUSE_MIGRATION_ENV,
-  });
+  const result = await runBd(["sql", "--json", "SELECT 1"], options);
   const failure = jsonFailure(result.stderr);
   if (!failure) return null;
   const { reason: message, report } = failure;
