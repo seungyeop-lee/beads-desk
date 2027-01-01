@@ -23,6 +23,7 @@ You need:
 - Node.js 24 or later. If you use nvm, run `nvm use` at the repository root to select the version in `.nvmrc`.
 - pnpm, at the version in the `packageManager` field of the root `package.json`.
 - The `bd` CLI, to run the app, `pnpm run test:e2e`, and `pnpm run test:bd`.
+- The [Dolt](https://github.com/dolthub/dolt) CLI (`dolt`), to run `pnpm run test:bd`.
 
 Install dependencies at the repository root:
 
@@ -56,7 +57,7 @@ Run these after changing code:
 | ------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `pnpm run check`    | Always                                                                | Typecheck, lint, format check, unit tests, component tests, and the e2e test count limit              |
 | `pnpm run test:e2e` | You changed a screen or an API that a screen calls                    | Builds the app for production and runs the Playwright scenarios in `packages/app/e2e`                 |
-| `pnpm run test:bd`  | You changed how `packages/bd` parses `bd` output, or you updated `bd` | Runs the `packages/bd` adapter against the installed `bd` in a temporary workspace (about 15 seconds) |
+| `pnpm run test:bd`  | You changed how `packages/bd` parses `bd` output, or you updated `bd` | Runs the `packages/bd` adapter against the installed `bd` in a temporary workspace (about 40 seconds) |
 
 If `pnpm run check` fails only on formatting, run `pnpm run format` to fix it.
 

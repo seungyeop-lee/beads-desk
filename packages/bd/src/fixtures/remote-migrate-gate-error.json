@@ -1,0 +1,30 @@
+{
+  "error": "refusing to auto-apply 1 pending schema migration to a remote-backed database (v74 -\u003e v75): migrating clones independently forks the schema (#4259)",
+  "hint": "Coordination decision required: only ONE clone may migrate a shared remote; a second clone migrating independently forks the schema unrecoverably (#4259). Do NOT auto-run a migration — surface remote_migrate_gate.options to the operator and let them choose.",
+  "remote_migrate_gate": {
+    "current_version": 74,
+    "docs": "https://github.com/gastownhall/beads/blob/main/docs/getting-started/upgrading.md#remote-backed-databases-and-multiple-clones",
+    "expected": "exactly one designated clone migrates and publishes; every other clone adopts the result",
+    "fallback_reason": "opted-out",
+    "human_decision_required": true,
+    "latest_version": 75,
+    "observed": "1 pending schema migration(s) and a configured remote",
+    "options": [
+      {
+        "commands": ["bd migrate schema --force", "bd dolt push"],
+        "id": "migrate",
+        "risk": "if another clone also migrates independently, the schema forks unrecoverably (#4259)",
+        "when": "you are the single designated migrator (only ONE machine, confirmed with the operator) and no other clone has migrated yet"
+      },
+      {
+        "commands": [],
+        "id": "adopt",
+        "risk": "no command this bd runs adopts this clone: the smart gate is off (BD_SMART_GATE=0), so this bd's `bd dolt pull` stops on this same refusal, and `bd bootstrap` never replaces an existing database. Adopt it with the bd release this clone was upgraded from, after saving a copy with it (`\u003colder bd\u003e export --all -o backup.jsonl`): `\u003colder bd\u003e dolt pull` merges the migrated database with any work of this clone's own and can stop on conflicts to resolve. The older release refuses the database once it holds the newer schema",
+        "when": "another machine has already migrated and pushed"
+      }
+    ],
+    "pending": 1,
+    "severity": "blocking"
+  },
+  "schema_version": 1
+}

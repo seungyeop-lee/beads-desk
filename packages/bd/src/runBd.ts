@@ -3,7 +3,12 @@ import { existsSync } from "node:fs";
 import { constants } from "node:os";
 import { bdBin } from "./bdBin";
 import { isRecord } from "./bdJson";
-import { pendingSchemaMigration, type PendingSchemaMigration } from "./schemaMigration";
+import {
+  pendingSchemaMigration,
+  readOnlyOpenRefusal,
+  reportsMigrationRefusal,
+  type PendingSchemaMigration,
+} from "./schemaMigration";
 
 export type BdResult = {
   code: number;
@@ -17,13 +22,16 @@ export type RunBdOptions = {
   write?: boolean;
   /** 변경 감시가 DB 상태를 읽는 실행이면 true입니다. 화면 조회보다 먼저 실행하고, 대기 중인 쓰기보다는 뒤에 실행합니다. */
   watch?: boolean;
+  /** 이 실행에서만 bd에 더 넘길 환경 변수입니다. */
+  env?: Record<string, string>;
 };
 
 /**
  * bd가 실패하며 남긴 이유나 bd를 실행하지 못한 이유입니다. 번역하지 않은 원문을 담습니다.
  * bd가 stderr와 stdout JSON의 error 필드에 함께 썼으면 stderr 뒤에 error 필드를 붙여 담습니다. 이때 첫 줄은 stderr의 경고나 대기 줄일 수 있습니다.
- * bd가 이전 schema의 DB라서 `bd migrate schema`를 요구하며 실패했으면 schemaMigration에 두 schema 버전을 담습니다.
- * 이 거절이 JSON으로 왔으면 message에는 그 JSON 대신 error 필드를 담고, JSON 앞에 bd가 쓴 경고 줄은 남깁니다.
+ * bd가 stderr에 JSON을 썼으면 message에는 그 JSON 대신 error 필드를 담고, JSON 앞에 bd가 쓴 줄은 남깁니다.
+ * bd가 이전 schema의 DB라서 거절했으면 schemaMigration에 거절 종류와 두 schema 버전을 담습니다.
+ * 거절 JSON이 `bd migrate schema`를 선택지로 주지 않았으면 message에는 그 명령을 권하는 읽기 거절 문장 대신 거절 JSON의 error 필드를 담습니다.
  */
 export type BdCommandError = {
   message: string;
@@ -72,13 +80,13 @@ const DOLT_START_COOLDOWN_MS = 30_000;
  */
 export function runBd(args: string[], options: RunBdOptions): Promise<BdResult> {
   return serialized(args, options, async () => {
-    const result = await spawnBd(args, options.cwd);
+    const result = await spawnBd(args, options.cwd, options.env);
     if (
       result.code !== 0 &&
       DOLT_UNREACHABLE.test(failureReason(result) ?? "") &&
       (await startDoltServer(options.cwd))
     ) {
-      return spawnBd(args, options.cwd);
+      return spawnBd(args, options.cwd, options.env);
     }
     return result;
   });
@@ -88,7 +96,7 @@ type BdProcessState = {
   writes: (() => Promise<void>)[];
   watchReads: (() => Promise<void>)[];
   reads: (() => Promise<void>)[];
-  /** 아직 시작하지 않은 화면 조회의 결과입니다. 키는 cwd와 인자입니다. */
+  /** 아직 시작하지 않은 화면 조회의 결과입니다. 키는 cwd, 환경 변수, 인자입니다. */
   waitingReads: Map<string, Promise<BdResult>>;
   running: boolean;
   lastDoltStartAt: Map<string, number>;
@@ -131,7 +139,7 @@ function serialized(
 
   // 이미 시작한 조회는 이 호출보다 먼저 끝난 쓰기를 읽지 못했을 수 있어 붙지 않습니다.
   // 아직 시작하지 않은 조회는 이 호출 뒤에 시작하고 기다리는 쓰기도 그보다 먼저 실행되므로, 붙어도 새 값을 받습니다.
-  const key = JSON.stringify([options.cwd, ...args]);
+  const key = JSON.stringify([options.cwd, options.env, ...args]);
   const waiting = state.waitingReads.get(key);
   if (waiting) return waiting;
 
@@ -189,7 +197,11 @@ async function bdStartsDoltServer(cwd: string): Promise<boolean> {
 }
 
 // 대화형 UI 요청마다 Dolt auto-push가 일어나지 않도록 항상 sandbox mode로 실행합니다.
-function spawnBd(args: string[], cwd: string): Promise<BdResult> {
+function spawnBd(
+  args: string[],
+  cwd: string,
+  extraEnv?: Record<string, string>,
+): Promise<BdResult> {
   let bin: string;
   try {
     bin = bdBin();
@@ -201,7 +213,7 @@ function spawnBd(args: string[], cwd: string): Promise<BdResult> {
     // spawn을 정적 분석하면 Turbopack이 프로젝트 전체를 server 출력 추적 대상에 넣습니다.
     const child = spawn(/*turbopackIgnore: true*/ bin, ["--sandbox", ...args], {
       cwd,
-      env: bdEnv(),
+      env: { ...bdEnv(), ...extraEnv },
       shell: false,
       windowsHide: true,
     });
@@ -290,42 +302,111 @@ export async function runBdChecked(
 ): Promise<{ ok: true; value: string } | { ok: false; error: BdCommandError }> {
   const result = await runBd(args, { cwd, ...options });
   if (result.code !== 0) {
-    return { ok: false, error: commandError(result) };
+    return { ok: false, error: await commandError(result, { cwd, ...options }) };
   }
   return { ok: true, value: result.stdout };
 }
 
-/** 실패한 bd 실행에서 bd가 남긴 실패 이유를 꺼냅니다. */
-export function commandError(result: BdResult): BdCommandError {
-  const message = failureReason(result) ?? `bd exited with code ${result.code}.`;
-  // --json 명령은 migration 거절을 stderr에 JSON으로 쓰고, .beads 권한 경고가 있으면 그 앞에 씁니다. 사람에게 보일 거절 이유는 error 필드에 있고,
-  // 나머지 필드는 에이전트에게 쓴 지시라서 화면에 보이지 않게 JSON을 error 필드로 바꾸고 앞의 경고는 남깁니다.
-  const reason = withJsonErrorField(message);
-  const schemaMigration = pendingSchemaMigration(reason);
-  return schemaMigration
-    ? { message: reason, exitCode: result.code, schemaMigration }
-    : { message, exitCode: result.code };
+/** 실패한 bd 실행에서 bd가 남긴 실패 이유를 꺼냅니다. options는 그 실행에 쓴 값입니다. */
+export async function commandError(
+  result: BdResult,
+  options: RunBdOptions,
+): Promise<BdCommandError> {
+  const failure = jsonFailure(result.stderr);
+  const message =
+    failureReason(failure ? { ...result, stderr: failure.reason } : result) ??
+    `bd exited with code ${result.code}.`;
+  const exitCode = result.code;
+  const schemaMigration = pendingSchemaMigration(message, failure?.report ?? null);
+  if (schemaMigration) return { message, exitCode, schemaMigration };
+
+  const readRefusal = readOnlyOpenRefusal(message);
+  if (!readRefusal) return { message, exitCode };
+  // schema가 없는 빈 DB(v0)를 bd sql로 열면 bd가 묻지 않고 schema를 만들므로, 이전 schema가 있는 DB에만 실행합니다.
+  const refusal = readRefusal.databaseVersion > 0 ? await writableOpenRefusal(options) : null;
+  if (!refusal) return { message, exitCode, schemaMigration: readRefusal };
+  const kind = refusal.schemaMigration?.kind;
+  return kind === "plain" || kind === "sharedServer"
+    ? { ...refusal, message, exitCode }
+    : { ...refusal, exitCode };
+}
+
+/**
+ * 아래 값이 없으면 bd sql이 DB를 쓰기 가능하게 열면서 묻지 않고 migration할 수 있습니다.
+ * - bd는 환경에 없는 변수를 workspace의 `.beads/.env`에서 읽으므로, migration 동의는 bdEnv처럼 지우지 않고 끈 값으로 넘깁니다.
+ * - bd는 remote가 이미 migration되었으면 로컬 DB를 그 schema로 fast-forward합니다. `BD_SMART_GATE`를 끄면 그 대신 거절합니다.
+ */
+const REFUSE_MIGRATION_ENV = {
+  BD_ALLOW_MIGRATE: "0",
+  BD_ALLOW_REMOTE_MIGRATE: "0",
+  BD_SMART_GATE: "0",
+};
+
+/**
+ * 읽기 거절 문장은 DB의 종류와 관계없이 같으므로, 같은 DB를 쓰기 가능하게 열게 해 거절 종류가 든 JSON을 받습니다.
+ * `BD_READONLY`를 켠 환경에서는 bd sql도 읽기 전용으로 열려 같은 문장으로 거절되고, `MIGRATION-FREEZE` 파일이 있는 workspace에서는
+ * bd가 DB를 열기 전에 bd sql을 막습니다. 이렇게 거절 JSON을 받지 못하면 null을 돌려줍니다.
+ */
+async function writableOpenRefusal(
+  options: RunBdOptions,
+): Promise<{ message: string; schemaMigration?: PendingSchemaMigration } | null> {
+  const result = await runBd(["sql", "--json", "SELECT 1"], {
+    ...options,
+    env: REFUSE_MIGRATION_ENV,
+  });
+  const failure = jsonFailure(result.stderr);
+  if (!failure) return null;
+  const { reason: message, report } = failure;
+  const schemaMigration = pendingSchemaMigration(message, report);
+  if (schemaMigration) return { message, schemaMigration };
+  return reportsMigrationRefusal(report) ? { message } : null;
 }
 
 // bd create --json 같은 명령은 실패 이유를 stdout의 {"error": ...}로 출력하면서, stderr에는 workspace gate 대기 줄이나
 // .beads 권한 경고만 쓸 수 있습니다. stderr만 고르면 그 줄이 실패 이유를 가리므로, 둘 다 있으면 stderr 뒤에 실패 이유를 붙입니다.
+// 명령 도움말은 stderr의 끝이므로, 실패 이유를 뒤에 붙이기 전에 뺍니다.
 function failureReason(result: BdResult): string | null {
+  const stderr = result.stderr.replace(COMMAND_USAGE, "");
   const stdoutError = jsonError(result.stdout);
-  if (!result.stderr.trim()) return stdoutError;
-  return stdoutError === null ? result.stderr : `${result.stderr.trimEnd()}\n${stdoutError}`;
+  if (!stderr.trim()) return stdoutError;
+  return stdoutError === null ? stderr : `${stderr.trimEnd()}\n${stdoutError}`;
 }
 
-function withJsonErrorField(message: string): string {
-  const start = message.search(/^\{/m);
-  if (start < 0) return message;
-  const error = jsonError(message.slice(start));
-  return error === null ? message : message.slice(0, start) + error;
+/**
+ * bd supersede와 duplicate가 실패할 때 stderr 끝에 붙이는 명령 도움말입니다. 실패 이유를 이미 다른 줄이나 stdout JSON에 썼으면
+ * 도움말 앞에 `Error: exit code 1`도 쓰는데, 종료 코드는 BdResult에 있고 이유를 알려 주지 않으므로 함께 맞춥니다.
+ * 도움말의 명령 이름은 환경 변수 `BD_NAME`에 따라 달라지므로 비교하지 않고, `Usage:`뿐인 줄과 그다음의 들여쓴 줄로 찾습니다.
+ */
+const COMMAND_USAGE = /\s*^(?:Error: exit code \d+\n)?Usage:\n[ \t]+\S[\s\S]*$/m;
+
+/** bd가 stderr에 쓰는 JSON입니다. 한 줄이거나, 첫 줄과 마지막 줄이 중괄호뿐인 여러 줄입니다. */
+const JSON_BLOCK = /^\{(?:.*|\n[\s\S]*?\n)\}$/m;
+
+/**
+ * --json 명령이 stderr에 쓴 실패 JSON과, 그 JSON을 error 문장으로 바꾼 실패 이유를 돌려줍니다. 실패 JSON이 없으면 null을 돌려줍니다.
+ * JSON의 나머지 필드는 에이전트에게 쓴 지시이고 JSON 뒤에는 명령 도움말이 붙으므로 실패 이유에서 뺍니다. JSON 앞에 쓴 줄은 남깁니다.
+ */
+function jsonFailure(stderr: string): { reason: string; report: Record<string, unknown> } | null {
+  const block = JSON_BLOCK.exec(stderr);
+  if (!block) return null;
+  const report = errorReport(block[0]);
+  if (!report) return null;
+  const before = stderr.slice(0, block.index);
+  // bd update와 close는 거부 사유를 줄로 쓴 뒤 실패한 이슈 수와 목록을 failed가 든 JSON으로 다시 씁니다.
+  const repeatsReason = Array.isArray(report.failed) && before.trim() !== "";
+  return { reason: repeatsReason ? before.trimEnd() : before + report.error, report };
 }
 
 function jsonError(text: string): string | null {
+  return errorReport(text)?.error ?? null;
+}
+
+function errorReport(text: string): (Record<string, unknown> & { error: string }) | null {
   try {
     const output: unknown = JSON.parse(text);
-    return isRecord(output) && typeof output.error === "string" ? output.error : null;
+    return isRecord(output) && typeof output.error === "string"
+      ? { ...output, error: output.error }
+      : null;
   } catch {
     return null;
   }

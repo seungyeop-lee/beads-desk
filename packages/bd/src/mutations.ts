@@ -175,7 +175,6 @@ export async function claimIssue(cwd: string, issueId: string): Promise<BdOutcom
   if (result.ok) return result;
   // migration 거절은 여러 줄 전체가 할 일을 알려 주는 원문이라 그대로 둡니다.
   if ("message" in result.error && result.error.schemaMigration) return result;
-  // 그 밖의 거부는 bd가 사유를 한 줄로 쓰고, 실패한 이슈 수와 같은 사유를 다시 덧붙입니다.
   return withErrorMessage(result, refusalReason);
 }
 
@@ -200,11 +199,8 @@ export async function closeIssue(
 
   const result = await runBdJson(cwd, [...args, "--", id.value], { write: true });
   if (!result.ok) {
-    // 거절 종류는 bd가 거절 사유 뒤에 덧붙인 JSON 실패 요약 줄을 뺀 문구에서 판정합니다.
-    const { error } = withErrorMessage(result, withoutCloseFailureSummary);
-    const refusal = "message" in error ? closeRefusalOf(error.message) : null;
-    const shown = withErrorMessage(result, refusal ? refusalReason : withoutCloseFailureSummary);
-    return refusal ? { ...shown, closeBlocked: refusal } : shown;
+    const refusal = "message" in result.error ? closeRefusalOf(result.error.message) : null;
+    return refusal ? { ...withErrorMessage(result, refusalReason), closeBlocked: refusal } : result;
   }
   // 막힘이 풀린 이슈가 없으면 bd는 {closed, unblocked} 대신 닫은 이슈 배열만 출력합니다.
   return {
@@ -218,9 +214,6 @@ const REPLACEMENT_FLAGS = { supersede: "--with", duplicate: "--of" } as const;
 /** supersede는 대상 이슈로 대체하고, duplicate는 대상 이슈의 중복으로 표시합니다. */
 export type Replacement = keyof typeof REPLACEMENT_FLAGS;
 
-/** bd supersede와 duplicate는 거부할 때 오류 뒤에 명령 도움말을 붙여 출력합니다. dep add나 close는 붙이지 않습니다. */
-const USAGE_AFTER_ERROR = /\s*\nUsage:[\s\S]*$/;
-
 /**
  * 이슈를 닫고, 이 이슈가 대상 이슈에 의존하는 supersedes나 duplicates 관계를 남깁니다. close reason은 남기지 않습니다.
  * 이 이슈가 대상 이슈에 이미 다른 유형으로 의존하고 있으면 bd가 거부합니다.
@@ -233,14 +226,7 @@ export async function closeAsReplaced(
 ): Promise<BdOutcome<null>> {
   const target = trimmedId(targetId, "emptyTargetId");
   if (!target.ok) return target;
-  const result = await write(
-    cwd,
-    [replacement, `${REPLACEMENT_FLAGS[replacement]}=${target.value}`],
-    [issueId],
-  );
-  return result.ok
-    ? result
-    : withErrorMessage(result, (message) => message.replace(USAGE_AFTER_ERROR, ""));
+  return write(cwd, [replacement, `${REPLACEMENT_FLAGS[replacement]}=${target.value}`], [issueId]);
 }
 
 export function addComment(cwd: string, issueId: string, text: string): Promise<BdOutcome<null>> {
@@ -325,7 +311,10 @@ async function runHumanCommand(
   return write(cwd, ["human", action], [id.value], values);
 }
 
-/** 빈 id가 있으면 bd를 실행하지 않습니다. values는 id 뒤에 그대로 넘깁니다. */
+/**
+ * 빈 id가 있으면 bd를 실행하지 않습니다. values는 id 뒤에 그대로 넘깁니다.
+ * bd는 --json 명령에만 거절 종류를 JSON 필드로 알리므로, 출력을 쓰지 않아도 --json으로 실행합니다.
+ */
 async function write(
   cwd: string,
   command: string[],
@@ -334,39 +323,19 @@ async function write(
 ): Promise<BdOutcome<null>> {
   const trimmed = trimmedIds(ids, "emptyIssueId");
   if (!trimmed.ok) return trimmed;
-  const result = await runBdChecked(cwd, [...command, "--", ...trimmed.value, ...values], {
-    write: true,
-  });
+  const args = [...command, "--json", "--", ...trimmed.value, ...values];
+  const result = await runBdChecked(cwd, args, { write: true });
   return result.ok ? { ok: true, value: null } : result;
-}
-
-/**
- * bd close --json은 거부 사유를 쓴 뒤 같은 실패를 `{"error":"1 of 1 issues failed to close","failed":[...]}` 한 줄로 다시 덧붙입니다.
- * 이 줄만 지우고 나머지 줄은 남깁니다. 사유 앞에 bd 경고가 오거나 실패 원인 뒤에 할 일을 안내하는 줄이 이어질 수 있어서,
- * 첫 줄만 남기면 사유나 안내를 잃습니다.
- */
-function withoutCloseFailureSummary(message: string): string {
-  const lines = message.split("\n");
-  const kept = lines.filter((line) => !isCloseFailureSummary(line));
-  return kept.length === lines.length ? message : kept.join("\n").trimEnd();
 }
 
 const PERMISSION_WARNING = /^Warning: .* has permissions \d+ \(recommended: \d+\)\. Run: chmod /;
 
 /**
  * 화면이 한 줄로 보여 주는 bd의 거부 사유입니다. bd는 사유를 첫 줄에 쓰지만 `.beads` 권한이 0700이 아니면
- * 그 앞에 권한 경고를 쓰고, claim과 close는 뒤에 같은 실패를 다시 덧붙입니다. 경고는 거절한 이유가 아니라 뺍니다.
+ * 그 앞에 권한 경고를 씁니다. 경고는 거절한 이유가 아니라 뺍니다.
  */
 function refusalReason(message: string): string {
   return message.split("\n").find((line) => !PERMISSION_WARNING.test(line)) ?? "";
-}
-function isCloseFailureSummary(line: string): boolean {
-  try {
-    const output: unknown = JSON.parse(line);
-    return isRecord(output) && Array.isArray(output.failed);
-  } catch {
-    return false;
-  }
 }
 
 /** bd가 남긴 오류 메시지만 고칩니다. bd가 거부 사유 뒤에 덧붙여 출력하는 문구를 정리할 때 씁니다. */

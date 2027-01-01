@@ -72,7 +72,8 @@ describe("createIssue", () => {
 describe("updateIssueFields", () => {
   test("바꾼 필드만 플래그로 넘기고 id는 플래그 뒤에 둔다", async () => {
     await useFakeBd({
-      "update --title=New --acceptance=-Done when --notes= --priority=0 --assignee= -- demo-1": {},
+      "update --title=New --acceptance=-Done when --notes= --priority=0 --assignee= --json -- demo-1":
+        {},
     });
 
     const result = await updateIssueFields(fakeBd.workDir, "demo-1", {
@@ -87,7 +88,7 @@ describe("updateIssueFields", () => {
   });
 
   test("본문 필드는 각각의 플래그로 넘긴다", async () => {
-    await useFakeBd({ "update --description=D --design=E -- demo-1": {} });
+    await useFakeBd({ "update --description=D --design=E --json -- demo-1": {} });
 
     const result = await updateIssueFields(fakeBd.workDir, "demo-1", {
       description: "D",
@@ -112,8 +113,8 @@ describe("updateIssueFields", () => {
 
   test("마감 시각은 UTC 시각 형식 그대로 --due로 넘기고, 빈 값은 마감일을 지우도록 그대로 넘긴다", async () => {
     await useFakeBd({
-      "update --due=2026-11-05T15:30:00.000Z -- demo-1": {},
-      "update --due= -- demo-2": {},
+      "update --due=2026-11-05T15:30:00.000Z --json -- demo-1": {},
+      "update --due= --json -- demo-2": {},
     });
 
     expect(
@@ -144,7 +145,9 @@ describe("updateIssueFields", () => {
   );
 
   test("bd가 실패하면 stderr를 오류로 돌려준다", async () => {
-    await useFakeBd({ "update --title=New -- demo-zzz": { stderr: "no issue found", code: 1 } });
+    await useFakeBd({
+      "update --title=New --json -- demo-zzz": { stderr: "no issue found", code: 1 },
+    });
 
     const result = await updateIssueFields(fakeBd.workDir, "demo-zzz", { title: "New" });
 
@@ -154,13 +157,13 @@ describe("updateIssueFields", () => {
 
 describe("setIssueStatus", () => {
   test("보류가 아닌 상태로 바꾸면 보류 기한을 함께 지운다", async () => {
-    await useFakeBd({ "update --status=in_progress --defer= -- demo-1": {} });
+    await useFakeBd({ "update --status=in_progress --defer= --json -- demo-1": {} });
 
     expect(await setIssueStatus(fakeBd.workDir, "demo-1", "in_progress")).toEqual(succeeded);
   });
 
   test("보류로 바꾸면 보류 기한을 그대로 둔다", async () => {
-    await useFakeBd({ "update --status=deferred -- demo-1": {} });
+    await useFakeBd({ "update --status=deferred --json -- demo-1": {} });
 
     expect(await setIssueStatus(fakeBd.workDir, "demo-1", "deferred")).toEqual(succeeded);
   });
@@ -169,8 +172,8 @@ describe("setIssueStatus", () => {
 describe("deferIssue", () => {
   test("정해 둔 기한을 bd 기간 표기로 넘기고 사유를 메모에 덧붙인다", async () => {
     await useFakeBd({
-      "update --status=deferred --defer=+1d --append-notes=API 열림 대기 -- demo-1": {},
-      "update --status=deferred --defer=+7d -- demo-2": {},
+      "update --status=deferred --defer=+1d --append-notes=API 열림 대기 --json -- demo-1": {},
+      "update --status=deferred --defer=+7d --json -- demo-2": {},
     });
 
     expect(
@@ -182,7 +185,7 @@ describe("deferIssue", () => {
   });
 
   test("무기한이면 이미 정해 둔 기한도 지운다", async () => {
-    await useFakeBd({ "update --status=deferred --defer= -- demo-1": {} });
+    await useFakeBd({ "update --status=deferred --defer= --json -- demo-1": {} });
 
     expect(await deferIssue(fakeBd.workDir, "demo-1", { until: "indefinite", reason: "" })).toEqual(
       succeeded,
@@ -190,7 +193,7 @@ describe("deferIssue", () => {
   });
 
   test("지정한 날짜는 그대로 넘긴다", async () => {
-    await useFakeBd({ "update --status=deferred --defer=2026-12-01 -- demo-1": {} });
+    await useFakeBd({ "update --status=deferred --defer=2026-12-01 --json -- demo-1": {} });
 
     expect(
       await deferIssue(fakeBd.workDir, "demo-1", { until: { date: "2026-12-01" }, reason: "" }),
@@ -211,16 +214,16 @@ describe("deferIssue", () => {
 
 describe("claimIssue", () => {
   test("담당자 지정과 진행 중 전환을 claim 한 번으로 한다", async () => {
-    await useFakeBd({ "update --claim -- demo-1": {} });
+    await useFakeBd({ "update --claim --json -- demo-1": {} });
 
     expect(await claimIssue(fakeBd.workDir, "demo-1")).toEqual(succeeded);
   });
 
-  test("이미 다른 사람에게 지정된 이슈라 bd가 거부하면 첫 줄의 거부 사유만 돌려준다", async () => {
+  test("이미 다른 사람에게 지정된 이슈라 bd가 거부하면 뒤의 실패 요약을 빼고 거부 사유만 돌려준다", async () => {
     await useFakeBd({
-      "update --claim -- demo-1": {
+      "update --claim --json -- demo-1": {
         stderr:
-          "Error updating demo-1: issue already claimed by other\nError: 1 of 1 issues failed to update\n  demo-1: updating issue: issue already claimed by other",
+          'Error updating demo-1: issue already claimed by other\n{"error":"1 of 1 issues failed to update","failed":[{"id":"demo-1","error":"updating issue: issue already claimed by other"}],"schema_version":1}',
         code: 1,
       },
     });
@@ -233,8 +236,8 @@ describe("claimIssue", () => {
 
   test("권한 경고 뒤에 거부 사유를 쓰면 경고를 빼고 사유를 돌려준다", async () => {
     await useFakeBd({
-      "update --claim -- demo-1": {
-        stderr: `${PERMISSION_WARNING}\n${PERMISSION_WARNING}\nError updating demo-1: issue already claimed by other\nError: 1 of 1 issues failed to update\n  demo-1: updating issue: issue already claimed by other`,
+      "update --claim --json -- demo-1": {
+        stderr: `${PERMISSION_WARNING}\n${PERMISSION_WARNING}\nError updating demo-1: issue already claimed by other\n{"error":"1 of 1 issues failed to update","failed":[{"id":"demo-1","error":"updating issue: issue already claimed by other"}],"schema_version":1}`,
         code: 1,
       },
     });
@@ -256,14 +259,14 @@ bd no longer upgrades a database automatically (see the release notes).
   To keep the current schema, keep using the bd release that created it.
 
   Scripted/CI consent: BD_ALLOW_MIGRATE=1 bd <command>`;
-    await useFakeBd({ "update --claim -- demo-1": { stderr: refusal, code: 1 } });
+    await useFakeBd({ "update --claim --json -- demo-1": { stderr: refusal, code: 1 } });
 
     expect(await claimIssue(fakeBd.workDir, "demo-1")).toEqual({
       ok: false,
       error: {
         message: `${refusal}\n`,
         exitCode: 1,
-        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+        schemaMigration: { kind: "plain", databaseVersion: 66, bdVersion: 74 },
       },
     });
   });
@@ -370,7 +373,7 @@ bd no longer upgrades a database automatically (see the release notes).
       error: {
         message: `${refusal}\n`,
         exitCode: 1,
-        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+        schemaMigration: { kind: "plain", databaseVersion: 66, bdVersion: 74 },
       },
     });
   });
@@ -390,8 +393,8 @@ bd no longer upgrades a database automatically (see the release notes).
 describe("closeAsReplaced", () => {
   test("대상 이슈로 대체하거나 대상 이슈의 중복으로 표시해 닫는다", async () => {
     await useFakeBd({
-      "supersede --with=demo-2 -- demo-1": {},
-      "duplicate --of=demo-3 -- demo-1": {},
+      "supersede --with=demo-2 --json -- demo-1": {},
+      "duplicate --of=demo-3 --json -- demo-1": {},
     });
 
     expect(await closeAsReplaced(fakeBd.workDir, "demo-1", "supersede", " demo-2 ")).toEqual(
@@ -404,7 +407,7 @@ describe("closeAsReplaced", () => {
 
   test("bd가 거부하면 오류 뒤에 붙는 명령 도움말을 빼고 오류만 돌려준다", async () => {
     await useFakeBd({
-      "supersede --with=demo-1 -- demo-1": {
+      "supersede --with=demo-1 --json -- demo-1": {
         stderr:
           "Error: cannot mark an issue as superseded by itself\nUsage:\n  bd supersede <id> --with <new> [flags]",
         code: 1,
@@ -430,12 +433,12 @@ describe("closeAsReplaced", () => {
 describe("댓글, 라벨, 의존 관계, 삭제", () => {
   test("값이 -로 시작해도 플래그로 해석되지 않게 -- 뒤에 넘긴다", async () => {
     await useFakeBd({
-      "comments add -- demo-1 - bullet": {},
-      "label add -- demo-1 -ui": {},
-      "label remove -- demo-1 ui": {},
-      "dep add --type=parent-child -- demo-1 demo-2": {},
-      "dep remove -- demo-1 demo-2": {},
-      "delete --force -- demo-1": {},
+      "comments add --json -- demo-1 - bullet": {},
+      "label add --json -- demo-1 -ui": {},
+      "label remove --json -- demo-1 ui": {},
+      "dep add --type=parent-child --json -- demo-1 demo-2": {},
+      "dep remove --json -- demo-1 demo-2": {},
+      "delete --force --json -- demo-1": {},
     });
 
     expect(await addComment(fakeBd.workDir, "demo-1", "- bullet")).toEqual(succeeded);
@@ -479,9 +482,9 @@ describe("respondToHuman, dismissHuman", () => {
   test("판단을 기다리는 이슈면 bd human respond와 dismiss를 실행한다", async () => {
     await useFakeBd({
       [showArgs("demo-1")]: shown("demo-1", { labels: ["human"] }),
-      "human respond -- demo-1 Use OAuth2": {},
-      "human dismiss -- demo-1 No longer applicable": {},
-      "human dismiss -- demo-1": {},
+      "human respond --json -- demo-1 Use OAuth2": {},
+      "human dismiss --json -- demo-1 No longer applicable": {},
+      "human dismiss --json -- demo-1": {},
     });
 
     expect(await respondToHuman(fakeBd.workDir, "demo-1", "Use OAuth2")).toEqual(succeeded);
@@ -494,8 +497,8 @@ describe("respondToHuman, dismissHuman", () => {
   test("열린 human gate는 human 라벨이 없어도 bd human 명령으로 닫는다", async () => {
     await useFakeBd({
       [showArgs("g-1")]: shown("g-1", { issue_type: "gate", await_type: "human" }),
-      "human respond -- g-1 done": {},
-      "human dismiss -- g-1": {},
+      "human respond --json -- g-1 done": {},
+      "human dismiss --json -- g-1": {},
     });
 
     expect(await respondToHuman(fakeBd.workDir, "g-1", "done")).toEqual(succeeded);

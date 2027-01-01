@@ -9,6 +9,7 @@ import {
   addDependency,
   bdVersion,
   claimIssue,
+  closeAsReplaced,
   closeIssue,
   createIssue,
   deferIssue,
@@ -184,7 +185,29 @@ test("순환 의존을 맺으면 bd의 거부 사유를 돌려준다", async () 
   value(await addDependency(cwd, first, second, "blocks"));
 
   const result = await addDependency(cwd, second, first, "blocks");
-  expect(result).toMatchObject({ ok: false, error: { message: expect.stringContaining("cycle") } });
+  expect(result).toEqual({
+    ok: false,
+    error: { message: "adding dependency would create a cycle", exitCode: 1 },
+  });
+});
+
+test("없는 이슈를 수정하거나 없는 이슈로 대체하면 JSON 실패 요약과 도움말 없이 bd의 거부 사유만 돌려준다", async () => {
+  const id = value(await createIssue(cwd, { title: "없는 이슈로 대체할 작업" }));
+
+  expect(await updateIssueFields(cwd, "real-none", { title: "새 제목" })).toEqual({
+    ok: false,
+    error: {
+      message: 'Error resolving real-none: no issue found matching "real-none"',
+      exitCode: 1,
+    },
+  });
+  expect(await closeAsReplaced(cwd, id, "supersede", "real-none")).toEqual({
+    ok: false,
+    error: {
+      message: 'Error: failed to resolve real-none: no issue found matching "real-none"',
+      exitCode: 1,
+    },
+  });
 });
 
 test("양방향 연결의 생성일은 연결 시각이 아니라 원래 이슈의 생성일이다", async () => {

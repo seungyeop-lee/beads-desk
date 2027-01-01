@@ -400,23 +400,6 @@ describe("runBdChecked", () => {
     },
   );
 
-  test("bd가 이전 schema의 DB라서 migration을 요구하며 실패하면 두 schema 버전을 오류에 함께 담는다", async () => {
-    const refusal =
-      "Error: failed to open database: schema version mismatch: database is at v66, binary expects v74; bd does not migrate a database without explicit consent — run `bd migrate schema` in that workspace to migrate, keep using a bd release that matches schema v66, or set BD_IGNORE_SCHEMA_SKEW=1 to open it anyway (queries that need what the pending migrations add still fail)";
-    await useFakeBd(`cat >&2 <<'REFUSAL'\n${refusal}\nREFUSAL\nexit 1`);
-
-    const result = await runBdChecked(fakeBd.workDir, ["list", "--json"]);
-
-    expect(result).toStrictEqual({
-      ok: false,
-      error: {
-        message: `${refusal}\n`,
-        exitCode: 1,
-        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
-      },
-    });
-  });
-
   test("--json 명령이 migration 동의를 요구하며 JSON으로 실패하면 error 필드만 원문으로 남긴다", async () => {
     const refusal = await fakeBd.fixture("migrate-consent-error.json");
     await useFakeBd(`cat >&2 <<'REFUSAL'\n${refusal}REFUSAL\nexit 1`);
@@ -429,7 +412,7 @@ describe("runBdChecked", () => {
         message:
           "database schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent",
         exitCode: 1,
-        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+        schemaMigration: { kind: "plain", databaseVersion: 66, bdVersion: 74 },
       },
     });
   });
@@ -447,8 +430,45 @@ describe("runBdChecked", () => {
       error: {
         message: `${warning}\n${warning}\ndatabase schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent`,
         exitCode: 1,
-        schemaMigration: { databaseVersion: 66, bdVersion: 74 },
+        schemaMigration: { kind: "plain", databaseVersion: 66, bdVersion: 74 },
       },
+    });
+  });
+
+  test("--json 명령이 처음 보는 JSON으로 실패하면 error 문장만 남긴다", async () => {
+    const report = {
+      error: "schema version mismatch: database is at v99, binary knows up to v75",
+      hint: "BD_IGNORE_SCHEMA_SKEW=1 bd <command>",
+      schema_skew: { current_version: 99, required_version: 75 },
+    };
+    await fakeBd.useFakeBd({
+      "list --json": { stderr: JSON.stringify(report, null, 2), code: 1 },
+    });
+
+    expect(await runBdChecked(fakeBd.workDir, ["list", "--json"])).toStrictEqual({
+      ok: false,
+      error: { message: report.error, exitCode: 1 },
+    });
+  });
+
+  test("JSON 실패 요약은 앞에 쓴 거부 사유를 되풀이하므로 사유만 남기고, 사유가 없으면 요약의 error 문장을 남긴다", async () => {
+    const summary =
+      '{"error":"1 of 1 issues failed to update","failed":[{"id":"bd-1","error":"no issue found"}],"schema_version":1}';
+    await fakeBd.useFakeBd({
+      "update --json -- bd-1": {
+        stderr: `Error resolving bd-1: no issue found\n${summary}`,
+        code: 1,
+      },
+      "update --json -- bd-2": { stderr: summary, code: 1 },
+    });
+
+    expect(await runBdChecked(fakeBd.workDir, ["update", "--json", "--", "bd-1"])).toStrictEqual({
+      ok: false,
+      error: { message: "Error resolving bd-1: no issue found", exitCode: 1 },
+    });
+    expect(await runBdChecked(fakeBd.workDir, ["update", "--json", "--", "bd-2"])).toStrictEqual({
+      ok: false,
+      error: { message: "1 of 1 issues failed to update", exitCode: 1 },
     });
   });
 

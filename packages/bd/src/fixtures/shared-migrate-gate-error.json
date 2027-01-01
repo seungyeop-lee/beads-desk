@@ -1,0 +1,24 @@
+{
+  "error": "refusing to auto-apply 1 pending schema migration to a shared server database (v74 -\u003e v75): migrating would lock out every co-resident bd client still on the old schema (#5920)",
+  "hint": "Coordination decision required: this database is shared with co-resident bd clients, and migrating promotes the schema for all of them at once — every client still on an older bd refuses the database until it is upgraded (#5920). Other clients' binary versions are not observable from this process, so do NOT auto-run the migration: surface remote_migrate_gate.options to the operator and let them confirm the fleet is upgraded first. Until the migration, writes are refused, and so are reads that need a column the pending migrations add (coming from bd 1.3.x, every read, export and backup included), so do not count on reads meanwhile.",
+  "remote_migrate_gate": {
+    "current_version": 74,
+    "decision": "shared-no-remote",
+    "docs": "https://github.com/gastownhall/beads/blob/main/docs/getting-started/upgrading.md#shared-servers",
+    "expected": "operator upgrades co-resident clients, then consents once via bd migrate schema",
+    "human_decision_required": true,
+    "latest_version": 75,
+    "observed": "1 pending schema migration(s) on a shared server database, no consent",
+    "options": [
+      {
+        "commands": ["bd migrate schema"],
+        "id": "migrate-shared",
+        "risk": "co-resident clients still on an older bd will refuse this database until upgraded",
+        "when": "every co-resident bd client of this server is upgraded to this binary (confirmed with the operator), run from a workspace already set up against this server"
+      }
+    ],
+    "pending": 1,
+    "severity": "blocking"
+  },
+  "schema_version": 1
+}

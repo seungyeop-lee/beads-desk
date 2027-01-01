@@ -48,7 +48,7 @@ export async function retainedJournalRecords(cwd: string): Promise<BdOutcome<Jou
   if (result.code !== 0 && floor !== null) {
     result = await tailJournal(cwd, floor - 1);
   }
-  if (result.code !== 0) return { ok: false, error: commandError(result) };
+  if (result.code !== 0) return { ok: false, error: await commandError(result, { cwd }) };
 
   const records: JournalRecord[] = [];
   for (const line of result.stdout.split("\n")) {

@@ -17,12 +17,24 @@ type ServerMessages = {
   crossSiteForbidden: string;
   unknownWorkspace: (root: string) => string;
   beadsWorkspaceNotFound: (path: string) => string;
+  schemaMigration: SchemaMigrationSentences;
+  bdErrors: Record<BdErrorKind, string>;
+};
+
+type SchemaVersions = Pick<PendingSchemaMigration, "databaseVersion" | "bdVersion">;
+
+/** bd가 이전 schema의 DB라서 요청을 거부했을 때의 안내를 이루는 문장입니다. 거절 종류마다 schemaMigrationNotice가 골라 잇습니다. */
+type SchemaMigrationSentences = {
+  outdated: (versions: SchemaVersions) => string;
+  updateOtherBdsFirst: string;
   /**
-   * bd가 이전 schema의 DB를 열지 않을 때 할 일입니다. migration은 되돌릴 수 없으므로, 이전 bd로도 DB를 열어야 하면 지금 schema를 유지하는 선택도 함께 알립니다.
+   * migration은 되돌릴 수 없으므로, 이전 bd로도 DB를 열어야 하면 지금 schema를 유지하는 선택도 함께 알립니다.
    * JSON 거절에서는 이 선택이 화면에 붙이지 않는 필드에만 있습니다. bd가 원문에서 함께 권하는 BD_IGNORE_SCHEMA_SKEW로는 이 상황이 풀리지 않으므로 적지 않습니다.
    */
-  schemaMigrationRequired: (migration: PendingSchemaMigration) => string;
-  bdErrors: Record<BdErrorKind, string>;
+  migrate: (versions: SchemaVersions) => string;
+  /** bd migrate schema를 실행해도 된다고 bd가 알려 주지 않은 DB에 쓰므로 그 명령을 적지 않습니다. */
+  readDocs: (docsUrl: string) => string;
+  separator: string;
 };
 
 const ko: ServerMessages = {
@@ -40,8 +52,17 @@ const ko: ServerMessages = {
   unknownWorkspace: (root) =>
     `등록되지 않은 workspace입니다: ${root}. 그 디렉터리에서 bd-desk start를 실행해 등록해 주세요.`,
   beadsWorkspaceNotFound: (path) => `beads workspace를 찾지 못했습니다: ${path}`,
-  schemaMigrationRequired: ({ databaseVersion, bdVersion }) =>
-    `이 workspace의 DB schema(v${databaseVersion})가 설치된 bd의 schema(v${bdVersion})보다 이전이라서 bd가 DB를 열지 않습니다. migration은 되돌릴 수 없으니 먼저 DB를 백업한 뒤, 터미널에서 workspace 디렉터리로 이동해 bd migrate schema를 실행해 주세요. 이전 bd로도 이 DB를 열어야 한다면 migration하지 말고 schema v${databaseVersion}에 맞는 bd를 계속 써 주세요.`,
+  schemaMigration: {
+    outdated: ({ databaseVersion, bdVersion }) =>
+      `이 workspace의 DB schema(v${databaseVersion})가 설치된 bd의 schema(v${bdVersion})보다 이전이라서 bd가 요청을 거부했습니다.`,
+    updateOtherBdsFirst:
+      "같은 서버를 쓰는 이전 버전의 bd는 migration한 DB를 열지 못하므로, 이 서버를 쓰는 bd를 모두 먼저 업데이트해 주세요.",
+    migrate: ({ databaseVersion }) =>
+      `migration은 되돌릴 수 없으니 DB를 백업한 뒤, 터미널에서 workspace 디렉터리로 이동해 bd migrate schema를 실행해 주세요. 이전 bd로도 이 DB를 열어야 한다면 migration하지 말고 schema v${databaseVersion}에 맞는 bd를 계속 써 주세요.`,
+    readDocs: (docsUrl) =>
+      `migration은 되돌릴 수 없고 이 DB에는 다른 절차가 필요할 수 있으니, migration하기 전에 bd 문서를 확인해 주세요: ${docsUrl}`,
+    separator: " ",
+  },
   bdErrors: {
     emptyTitle: "제목이 비어 있습니다.",
     noChanges: "바꿀 내용이 없습니다.",
@@ -76,8 +97,17 @@ const en: ServerMessages = {
   unknownWorkspace: (root) =>
     `This workspace is not registered: ${root}. Run bd-desk start in that directory to register it.`,
   beadsWorkspaceNotFound: (path) => `No beads workspace found: ${path}`,
-  schemaMigrationRequired: ({ databaseVersion, bdVersion }) =>
-    `This workspace's DB is at schema v${databaseVersion}, so the installed bd (schema v${bdVersion}) will not open it. Migration cannot be undone, so back up the DB first, then go to the workspace directory in a terminal and run bd migrate schema. If an older bd still has to open this DB, do not migrate; keep using a bd release that matches schema v${databaseVersion}.`,
+  schemaMigration: {
+    outdated: ({ databaseVersion, bdVersion }) =>
+      `This workspace's DB is at schema v${databaseVersion}, older than the installed bd's schema v${bdVersion}, so bd refused the request.`,
+    updateOtherBdsFirst:
+      "Older bd releases on the same server cannot open a migrated DB, so update every bd that uses this server first.",
+    migrate: ({ databaseVersion }) =>
+      `Migration cannot be undone, so back up the DB, then go to the workspace directory in a terminal and run bd migrate schema. If an older bd still has to open this DB, do not migrate; keep using a bd release that matches schema v${databaseVersion}.`,
+    readDocs: (docsUrl) =>
+      `Migration cannot be undone and this DB may need a different procedure, so read the bd documentation before you migrate: ${docsUrl}`,
+    separator: " ",
+  },
   bdErrors: {
     emptyTitle: "The title is empty.",
     noChanges: "There is nothing to change.",
@@ -112,8 +142,17 @@ const ja: ServerMessages = {
   unknownWorkspace: (root) =>
     `登録されていない workspace です: ${root}。そのディレクトリで bd-desk start を実行して登録してください。`,
   beadsWorkspaceNotFound: (path) => `beads workspace が見つかりませんでした: ${path}`,
-  schemaMigrationRequired: ({ databaseVersion, bdVersion }) =>
-    `この workspace の DB は schema v${databaseVersion} のため、インストールされている bd (schema v${bdVersion}) は開きません。migration は元に戻せないため、先に DB をバックアップしてから、ターミナルで workspace ディレクトリに移動して bd migrate schema を実行してください。以前の bd でもこの DB を開く必要がある場合は、migration せずに schema v${databaseVersion} に合う bd を使い続けてください。`,
+  schemaMigration: {
+    outdated: ({ databaseVersion, bdVersion }) =>
+      `この workspace の DB schema (v${databaseVersion}) がインストールされている bd の schema (v${bdVersion}) より古いため、bd がリクエストを拒否しました。`,
+    updateOtherBdsFirst:
+      "同じサーバーを使う以前のバージョンの bd は migration 後の DB を開けないため、先にこのサーバーを使うすべての bd をアップデートしてください。",
+    migrate: ({ databaseVersion }) =>
+      `migration は元に戻せないため、DB をバックアップしてから、ターミナルで workspace ディレクトリに移動して bd migrate schema を実行してください。以前の bd でもこの DB を開く必要がある場合は、migration せずに schema v${databaseVersion} に合う bd を使い続けてください。`,
+    readDocs: (docsUrl) =>
+      `migration は元に戻せず、この DB には別の手順が必要な場合があるため、migration する前に bd のドキュメントを確認してください: ${docsUrl}`,
+    separator: "",
+  },
   bdErrors: {
     emptyTitle: "タイトルが空です。",
     noChanges: "変更する内容がありません。",
@@ -142,11 +181,26 @@ export async function serverMessages(): Promise<ServerMessages> {
 
 /**
  * bd 실행 결과의 오류를 화면에 보낼 문구로 바꿉니다. bd가 남긴 실패 이유는 앞뒤 공백만 덜고, adapter가 판단한 오류는 요청 언어의 문구로 바꿉니다.
- * bd가 DB schema migration을 요구하며 실패했으면 요청 언어의 안내 뒤에 bd 원문을 붙입니다. 거절이 JSON으로 왔으면 `@beads-desk/bd`가 그 JSON을 error 필드로 줄여 둡니다.
+ * bd가 이전 schema의 DB라서 거절했으면 거절 종류에 맞는 요청 언어의 안내 뒤에 bd가 남긴 실패 이유를 붙입니다.
  */
 export async function bdErrorMessage(error: BdError): Promise<string> {
   if (!("message" in error)) return (await serverMessages()).bdErrors[error.kind];
   const message = error.message.trim();
   if (!error.schemaMigration) return message;
-  return `${(await serverMessages()).schemaMigrationRequired(error.schemaMigration)} (bd: ${message})`;
+  const { schemaMigration } = await serverMessages();
+  return `${schemaMigrationNotice(schemaMigration, error.schemaMigration)} (bd: ${message})`;
+}
+
+function schemaMigrationNotice(
+  sentences: SchemaMigrationSentences,
+  migration: PendingSchemaMigration,
+): string {
+  const notice = [sentences.outdated(migration)];
+  if (migration.kind === "other") {
+    notice.push(sentences.readDocs(migration.docsUrl));
+  } else {
+    if (migration.kind === "sharedServer") notice.push(sentences.updateOtherBdsFirst);
+    notice.push(sentences.migrate(migration));
+  }
+  return notice.join(sentences.separator);
 }

@@ -36,62 +36,105 @@ test.each<Locale>(["ko", "en", "ja"])(
   },
 );
 
-// bd 1.4.0이 schema v66 DB를 열지 않으며 남긴 거절을 `@beads-desk/bd`가 전하는 모양 그대로 적었습니다.
-// 원문에서 schema 버전을 꺼내고 JSON 거절에서 error 필드만 남기는 해석은 `@beads-desk/bd`가 확인합니다.
-const SCHEMA_REFUSALS: [string, string][] = [
-  [
-    "server mode",
-    "Error: failed to open database: schema version mismatch: database is at v66, binary expects v74; bd does not migrate a database without explicit consent — run `bd migrate schema` in that workspace to migrate, keep using a bd release that matches schema v66, or set BD_IGNORE_SCHEMA_SKEW=1 to open it anyway (queries that need what the pending migrations add still fail)\n",
-  ],
-  [
-    "--json 명령의 JSON",
+const DOCS_URL = "https://example.com/upgrading.md#remote-backed";
+
+// `@beads-desk/bd`가 거절 종류마다 전하는 오류입니다. 종류의 판정과 JSON에서 error 문장만 남기는 해석은 `@beads-desk/bd`가 확인합니다.
+const PLAIN_REFUSAL: BdError = {
+  message:
     "database schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent",
-  ],
-  [
-    "--json 없는 명령의 여러 줄 텍스트",
-    `This database is at schema v66; this bd release uses schema v74.
-bd no longer upgrades a database automatically (see the release notes).
+  exitCode: 1,
+  schemaMigration: { kind: "plain", databaseVersion: 66, bdVersion: 74 },
+};
+const SHARED_SERVER_REFUSAL: BdError = {
+  message:
+    "refusing to auto-apply 1 pending schema migration to a shared server database (v74 -> v75): migrating would lock out every co-resident bd client still on the old schema (#5920)",
+  exitCode: 1,
+  schemaMigration: { kind: "sharedServer", databaseVersion: 74, bdVersion: 75 },
+};
+const OTHER_REFUSAL: BdError = {
+  message: "the remote is already migrated",
+  exitCode: 1,
+  schemaMigration: { kind: "other", databaseVersion: 74, bdVersion: 75, docsUrl: DOCS_URL },
+};
 
-  To upgrade this database (one-way; older bd releases cannot read it):
-      bd migrate schema
-
-  To keep the current schema, keep using the bd release that created it.
-
-  Scripted/CI consent: BD_ALLOW_MIGRATE=1 bd <command>
-`,
-  ],
-];
-
-const MIGRATION_GUIDANCE: [Locale, string][] = [
+test.each<[Locale, string, BdError, string]>([
   [
     "ko",
-    "이 workspace의 DB schema(v66)가 설치된 bd의 schema(v74)보다 이전이라서 bd가 DB를 열지 않습니다. migration은 되돌릴 수 없으니 먼저 DB를 백업한 뒤, 터미널에서 workspace 디렉터리로 이동해 bd migrate schema를 실행해 주세요. 이전 bd로도 이 DB를 열어야 한다면 migration하지 말고 schema v66에 맞는 bd를 계속 써 주세요.",
+    "일반 DB",
+    PLAIN_REFUSAL,
+    "이 workspace의 DB schema(v66)가 설치된 bd의 schema(v74)보다 이전이라서 bd가 요청을 거부했습니다. migration은 되돌릴 수 없으니 DB를 백업한 뒤, 터미널에서 workspace 디렉터리로 이동해 bd migrate schema를 실행해 주세요. 이전 bd로도 이 DB를 열어야 한다면 migration하지 말고 schema v66에 맞는 bd를 계속 써 주세요. (bd: database schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent)",
+  ],
+  [
+    "ko",
+    "shared server",
+    SHARED_SERVER_REFUSAL,
+    "이 workspace의 DB schema(v74)가 설치된 bd의 schema(v75)보다 이전이라서 bd가 요청을 거부했습니다. 같은 서버를 쓰는 이전 버전의 bd는 migration한 DB를 열지 못하므로, 이 서버를 쓰는 bd를 모두 먼저 업데이트해 주세요. migration은 되돌릴 수 없으니 DB를 백업한 뒤, 터미널에서 workspace 디렉터리로 이동해 bd migrate schema를 실행해 주세요. 이전 bd로도 이 DB를 열어야 한다면 migration하지 말고 schema v74에 맞는 bd를 계속 써 주세요. (bd: refusing to auto-apply 1 pending schema migration to a shared server database (v74 -> v75): migrating would lock out every co-resident bd client still on the old schema (#5920))",
+  ],
+  [
+    "ko",
+    "그 밖의",
+    OTHER_REFUSAL,
+    "이 workspace의 DB schema(v74)가 설치된 bd의 schema(v75)보다 이전이라서 bd가 요청을 거부했습니다. migration은 되돌릴 수 없고 이 DB에는 다른 절차가 필요할 수 있으니, migration하기 전에 bd 문서를 확인해 주세요: https://example.com/upgrading.md#remote-backed (bd: the remote is already migrated)",
   ],
   [
     "en",
-    "This workspace's DB is at schema v66, so the installed bd (schema v74) will not open it. Migration cannot be undone, so back up the DB first, then go to the workspace directory in a terminal and run bd migrate schema. If an older bd still has to open this DB, do not migrate; keep using a bd release that matches schema v66.",
+    "일반 DB",
+    PLAIN_REFUSAL,
+    "This workspace's DB is at schema v66, older than the installed bd's schema v74, so bd refused the request. Migration cannot be undone, so back up the DB, then go to the workspace directory in a terminal and run bd migrate schema. If an older bd still has to open this DB, do not migrate; keep using a bd release that matches schema v66. (bd: database schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent)",
+  ],
+  [
+    "en",
+    "shared server",
+    SHARED_SERVER_REFUSAL,
+    "This workspace's DB is at schema v74, older than the installed bd's schema v75, so bd refused the request. Older bd releases on the same server cannot open a migrated DB, so update every bd that uses this server first. Migration cannot be undone, so back up the DB, then go to the workspace directory in a terminal and run bd migrate schema. If an older bd still has to open this DB, do not migrate; keep using a bd release that matches schema v74. (bd: refusing to auto-apply 1 pending schema migration to a shared server database (v74 -> v75): migrating would lock out every co-resident bd client still on the old schema (#5920))",
+  ],
+  [
+    "en",
+    "그 밖의",
+    OTHER_REFUSAL,
+    "This workspace's DB is at schema v74, older than the installed bd's schema v75, so bd refused the request. Migration cannot be undone and this DB may need a different procedure, so read the bd documentation before you migrate: https://example.com/upgrading.md#remote-backed (bd: the remote is already migrated)",
   ],
   [
     "ja",
-    "この workspace の DB は schema v66 のため、インストールされている bd (schema v74) は開きません。migration は元に戻せないため、先に DB をバックアップしてから、ターミナルで workspace ディレクトリに移動して bd migrate schema を実行してください。以前の bd でもこの DB を開く必要がある場合は、migration せずに schema v66 に合う bd を使い続けてください。",
+    "일반 DB",
+    PLAIN_REFUSAL,
+    "この workspace の DB schema (v66) がインストールされている bd の schema (v74) より古いため、bd がリクエストを拒否しました。migration は元に戻せないため、DB をバックアップしてから、ターミナルで workspace ディレクトリに移動して bd migrate schema を実行してください。以前の bd でもこの DB を開く必要がある場合は、migration せずに schema v66 に合う bd を使い続けてください。 (bd: database schema is at v66; this bd requires v74 (8 pending migration(s)), and bd no longer migrates a database without explicit consent)",
   ],
-];
-
-test.each(
-  MIGRATION_GUIDANCE.flatMap(([locale, guidance]) =>
-    SCHEMA_REFUSALS.map(([format, message]) => ({ locale, guidance, format, message })),
-  ),
-)(
-  "$locale 요청에서는 bd가 $format 형식으로 schema migration을 요구하면 그 언어의 안내 뒤에 bd 원문을 붙인다",
-  async ({ locale, guidance, message }) => {
+  [
+    "ja",
+    "shared server",
+    SHARED_SERVER_REFUSAL,
+    "この workspace の DB schema (v74) がインストールされている bd の schema (v75) より古いため、bd がリクエストを拒否しました。同じサーバーを使う以前のバージョンの bd は migration 後の DB を開けないため、先にこのサーバーを使うすべての bd をアップデートしてください。migration は元に戻せないため、DB をバックアップしてから、ターミナルで workspace ディレクトリに移動して bd migrate schema を実行してください。以前の bd でもこの DB を開く必要がある場合は、migration せずに schema v74 に合う bd を使い続けてください。 (bd: refusing to auto-apply 1 pending schema migration to a shared server database (v74 -> v75): migrating would lock out every co-resident bd client still on the old schema (#5920))",
+  ],
+  [
+    "ja",
+    "그 밖의",
+    OTHER_REFUSAL,
+    "この workspace の DB schema (v74) がインストールされている bd の schema (v75) より古いため、bd がリクエストを拒否しました。migration は元に戻せず、この DB には別の手順が必要な場合があるため、migration する前に bd のドキュメントを確認してください: https://example.com/upgrading.md#remote-backed (bd: the remote is already migrated)",
+  ],
+])(
+  "%s 요청에서는 %s migration 거절에 맞는 그 언어의 안내 뒤에 bd의 error 문장을 붙인다",
+  async (locale, _kind, error, message) => {
     vi.mocked(requestLocale).mockResolvedValue(locale);
 
-    const error: BdError = {
-      message,
-      exitCode: 1,
-      schemaMigration: { databaseVersion: 66, bdVersion: 74 },
-    };
-
-    await expect(bdErrorMessage(error)).resolves.toBe(`${guidance} (bd: ${message.trim()})`);
+    await expect(bdErrorMessage(error)).resolves.toBe(message);
   },
 );
+
+test("bd가 여러 줄 문장으로 migration을 거절했으면 안내 뒤에 원문 전체를 앞뒤 공백만 덜어 붙인다", async () => {
+  vi.mocked(requestLocale).mockResolvedValue("ko");
+
+  const message = await bdErrorMessage({
+    message: `This database is at schema v66; this bd release uses schema v74.
+
+  To upgrade this database (one-way; older bd releases cannot read it):
+      bd migrate schema
+`,
+    exitCode: 1,
+    schemaMigration: { kind: "plain", databaseVersion: 66, bdVersion: 74 },
+  });
+
+  expect(message).toMatch(
+    /써 주세요\. \(bd: This database is at schema v66; this bd release uses schema v74\.\n\n {2}To upgrade this database \(one-way; older bd releases cannot read it\):\n {6}bd migrate schema\)$/,
+  );
+});
