@@ -36,7 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A pinned issue that `bd` refused to close now asks whether to close it anyway instead of only showing the error.
 - Errors from `bd` now show the failure reason written to standard output and leave out permission warnings and duplicated failure summaries.
 - beads-desk starts the Dolt server only for workspaces where `bd` manages it, and shows the failure as is when `bd` does not start it.
-- Environment variables that point `bd` at another DB or consent to a schema migration are now removed regardless of letter case, so on Windows the workspace DB is not migrated by a list request.
+- Environment variables that point `bd` at another DB or consent to a schema migration are now removed regardless of letter case. On Windows, consent set in the shell no longer authorizes a schema migration. In beads-desk 0.24.0 through 0.26.0, `bd` still honored consent in the workspace's `.beads/.env`, so even a list request could migrate the workspace DB.
 
 ## [0.23.1] - 2026-12-10
 
