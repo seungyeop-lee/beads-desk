@@ -257,7 +257,7 @@ export const koContent: SiteContent = {
       {
         label: "운영체제",
         detail:
-          "macOS, Linux, Windows를 지원합니다. bd 1.4.0으로 macOS에서 테스트했고, GitHub Actions windows-latest의 Windows CI는 npm으로 설치한 bd 1.4.0과 설치 스크립트로 설치한 최신 bd release를 검사하도록 설정되어 있습니다.",
+          "macOS, Linux, Windows를 지원합니다. bd 1.5.1로 macOS에서 테스트했고, GitHub Actions windows-latest의 Windows CI는 npm으로 설치한 bd 1.5.1과 설치 스크립트로 설치한 최신 bd release를 검사하도록 설정되어 있습니다.",
       },
       {
         label: "Node.js",
@@ -266,7 +266,7 @@ export const koContent: SiteContent = {
       {
         label: "bd CLI",
         detail:
-          "PATH에 bd가 있어야 하며, 다른 경로에 있으면 BD_BIN 환경 변수로 실행 파일 위치를 지정합니다(Windows npm 설치본은 자동 탐색).",
+          "1.4.0 이상이 필요합니다. macOS에서 1.4.0과 1.5.1로 테스트했으며, 그 사이 버전은 테스트하지 않았습니다. 1.5.1보다 새로운 버전에서도 실행되지만, 아직 확인하지 않은 변경이 있을 수 있습니다. PATH에 bd가 있어야 하며, 다른 경로에 있으면 BD_BIN 환경 변수로 실행 파일 위치를 지정합니다(Windows npm 설치본은 자동 탐색).",
       },
       {
         label: "Beads workspace",

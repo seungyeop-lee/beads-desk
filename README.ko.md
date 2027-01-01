@@ -91,9 +91,9 @@
 
 ## 요구 사항
 
-- macOS, Linux 또는 Windows. `bd` 1.4.0으로 macOS에서 테스트했습니다. GitHub Actions의 `windows-latest` runner에서 실행하는 Windows CI는 beads-desk를 npm으로 설치하고 embedded mode workspace를 씁니다. 이 CI는 npm으로 설치한 `bd` 1.4.0과 설치 스크립트로 설치한 최신 `bd` release를 검사하도록 설정되어 있습니다.
+- macOS, Linux 또는 Windows. `bd` 1.5.1로 macOS에서 테스트했습니다. GitHub Actions의 `windows-latest` runner에서 실행하는 Windows CI는 beads-desk를 npm으로 설치하고 embedded mode workspace를 씁니다. 이 CI는 npm으로 설치한 `bd` 1.5.1과 설치 스크립트로 설치한 최신 `bd` release를 검사하도록 설정되어 있습니다.
 - Node.js 22 이상
-- `bd` CLI. `bd`가 `PATH`에 없으면 서버를 시작할 때 `BD_BIN` 환경 변수에 실행 파일 경로를 넣습니다.
+- `bd` CLI 1.4.0 이상. macOS에서 1.4.0과 1.5.1로 테스트했으며, 그 사이 버전은 테스트하지 않았습니다. 1.5.1보다 새로운 버전에서도 실행되지만, 아직 확인하지 않은 변경이 있을 수 있습니다. `bd`가 `PATH`에 없으면 서버를 시작할 때 `BD_BIN` 환경 변수에 실행 파일 경로를 넣습니다.
   - Windows에서는 npm으로 설치한 `bd`(`npm install -g @beads/bd`)를 서버가 자동으로 찾고, 다른 방법으로 설치한 `bd`를 찾지 못하면 [문제 해결](https://github.com/seungyeop-lee/beads-desk/blob/main/USAGE.ko.md#문제-해결)에 나온 대로 `BD_BIN`을 지정합니다.
 - beads workspace: `bd init`을 실행한 디렉터리
 

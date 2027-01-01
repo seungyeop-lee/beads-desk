@@ -372,7 +372,7 @@ test.each([
       return target;
     },
   ],
-  // bd는 redirect가 가리키는 `.beads`의 redirect를 다시 따라가지 않습니다.
+  // 설정이나 DB 파일 없이 redirect만 있는 대상은 bd도 무시합니다.
   [
     "redirect 대상에도 redirect만 있으면",
     async () => {

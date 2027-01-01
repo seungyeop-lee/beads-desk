@@ -123,13 +123,13 @@ jobs:
         run: Add-Content $env:GITHUB_PATH (npm prefix -g)
 
       # 서버가 bd.cmd shim에서 bd.exe를 찾아 실행하는지 확인하려면 PATH에 다른 bd.exe가 없어야 합니다.
-      # @beads/bd의 postinstall은 CI=true이면 binary를 내려받지 않고, GitHub runner에서 CI를 비워 실행하면 1.4.0에서도 압축을 푼 뒤 bd.exe를 찾지 못해 실패합니다.
+      # @beads/bd의 postinstall은 CI=true이면 binary를 내려받지 않고, GitHub runner에서 CI를 비워 실행해도 압축을 푼 뒤 bd.exe를 찾지 못해 실패합니다. 이 실패는 1.4.0에서 확인했고, 1.5.1의 postinstall도 1.4.0과 같습니다.
       # 이 job은 bd의 설치 스크립트가 아니라 bd-desk를 검사하므로, postinstall을 건너뛰고 postinstall이 하는 일(bd.exe를 패키지의 bin에 두기)을 이 단계에서 대신합니다.
       # CI 가드와 Windows 압축 해제가 모두 고쳐진 @beads/bd가 나오면 --ignore-scripts 설치와 아래 내려받기를 지우고 npm install만 남깁니다.
       - name: Install bd with npm
         if: matrix.bd-install == 'npm'
         run: |
-          $version = '1.4.0'
+          $version = '1.5.1'
           npm install -g "@beads/bd@$version" --ignore-scripts
           $release = "https://github.com/gastownhall/beads/releases/download/v$version"
           $zipName = "beads_${version}_windows_amd64.zip"

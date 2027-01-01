@@ -260,7 +260,7 @@ export const enContent: SiteContent = {
       {
         label: "Operating system",
         detail:
-          "macOS, Linux, or Windows. Tested with bd 1.4.0 on macOS. Windows CI on GitHub Actions windows-latest is set up to check bd 1.4.0 installed with npm and the latest bd release installed with the install script.",
+          "macOS, Linux, or Windows. Tested with bd 1.5.1 on macOS. Windows CI on GitHub Actions windows-latest is set up to check bd 1.5.1 installed with npm and the latest bd release installed with the install script.",
       },
       {
         label: "Node.js",
@@ -269,7 +269,7 @@ export const enContent: SiteContent = {
       {
         label: "bd CLI",
         detail:
-          "The bd binary on PATH, or pass its path via BD_BIN (npm-installed bd on Windows is detected automatically).",
+          "Version 1.4.0 or later. Tested on macOS with 1.4.0 and 1.5.1, but not with the versions in between. Versions newer than 1.5.1 also run, but may include changes that have not been checked yet. Put the bd binary on PATH, or pass its path via BD_BIN (npm-installed bd on Windows is detected automatically).",
       },
       {
         label: "Beads workspace",

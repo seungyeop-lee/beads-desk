@@ -52,8 +52,8 @@ function hasBeadsData(beads) {
 
 /**
  * dir의 `.beads/redirect`가 가리키는 `.beads` 경로를 돌려줍니다. redirect 파일이 없거나 경로가 적혀 있지 않으면 null을 돌려줍니다.
- * bd 1.4.0처럼 빈 줄과 `#`으로 시작하는 줄을 건너뛰고, 상대 경로는 `.beads`가 아니라 dir을 기준으로 해석합니다.
- * 대상의 redirect는 bd도 따라가지 않으므로 한 번만 따라갑니다.
+ * bd 1.5.1처럼 빈 줄과 `#`으로 시작하는 줄을 건너뛰고, 상대 경로는 `.beads`가 아니라 dir을 기준으로 해석합니다.
+ * 대상에 있는 redirect는 다시 따라가지 않습니다. 설정이나 DB 파일 없이 redirect만 있는 대상은 bd도 무시하기 때문입니다.
  */
 function redirectTarget(dir) {
   const file = join(dir, ".beads", "redirect");

@@ -91,9 +91,9 @@
 
 ## 動作環境
 
-- macOS、Linux、または Windows。`bd` 1.4.0 を用いて macOS でテストしています。GitHub Actions の `windows-latest` runner で動く Windows CI は、beads-desk を npm でインストールし、embedded mode の workspace を使います。この CI は、npm でインストールした `bd` 1.4.0 と、インストールスクリプトでインストールした最新 release の `bd` を検査するよう設定されています。
+- macOS、Linux、または Windows。`bd` 1.5.1 を用いて macOS でテストしています。GitHub Actions の `windows-latest` runner で動く Windows CI は、beads-desk を npm でインストールし、embedded mode の workspace を使います。この CI は、npm でインストールした `bd` 1.5.1 と、インストールスクリプトでインストールした最新 release の `bd` を検査するよう設定されています。
 - Node.js 22 以降
-- `bd` CLI。`bd` が `PATH` にない場合は、サーバーを起動するときに `BD_BIN` 環境変数に実行ファイルのパスを設定します。
+- `bd` CLI 1.4.0 以降。macOS で 1.4.0 と 1.5.1 を用いてテストしており、その間のバージョンはテストしていません。1.5.1 より新しいバージョンでも動作しますが、まだ確認していない変更が含まれている可能性があります。`bd` が `PATH` にない場合は、サーバーを起動するときに `BD_BIN` 環境変数に実行ファイルのパスを設定します。
   - Windows では npm でインストールした `bd`(`npm install -g @beads/bd`)をサーバーが自動で見つけ、ほかの方法でインストールした `bd` が見つからない場合は[トラブルシューティング](https://github.com/seungyeop-lee/beads-desk/blob/main/USAGE.ja.md#トラブルシューティング)のとおり `BD_BIN` を設定します。
 - beads workspace: `bd init` を実行したディレクトリ
 

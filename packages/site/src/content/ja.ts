@@ -259,7 +259,7 @@ export const jaContent: SiteContent = {
       {
         label: "対応 OS",
         detail:
-          "macOS、Linux、Windows に対応しています。bd 1.4.0 を用いて macOS でテスト済みです。GitHub Actions windows-latest の Windows CI は、npm でインストールした bd 1.4.0 と、インストールスクリプトでインストールした最新 release の bd を検査するよう設定されています。",
+          "macOS、Linux、Windows に対応しています。bd 1.5.1 を用いて macOS でテスト済みです。GitHub Actions windows-latest の Windows CI は、npm でインストールした bd 1.5.1 と、インストールスクリプトでインストールした最新 release の bd を検査するよう設定されています。",
       },
       {
         label: "Node.js",
@@ -268,7 +268,7 @@ export const jaContent: SiteContent = {
       {
         label: "bd CLI",
         detail:
-          "PATH 上に bd が必要です。別の場所にある場合は BD_BIN 環境変数で指定します（Windows の npm インストール版は自動検出）。",
+          "1.4.0 以降が必要です。macOS で 1.4.0 と 1.5.1 を用いてテストしており、その間のバージョンはテストしていません。1.5.1 より新しいバージョンでも動作しますが、まだ確認していない変更が含まれている可能性があります。PATH 上に bd が必要です。別の場所にある場合は BD_BIN 環境変数で指定します（Windows の npm インストール版は自動検出）。",
       },
       {
         label: "Beads workspace",

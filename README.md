@@ -91,9 +91,9 @@ A local web UI for [Beads](https://github.com/gastownhall/beads) (`bd`) for revi
 
 ## Requirements
 
-- macOS, Linux, or Windows. Tested with `bd` 1.4.0 on macOS. The Windows CI on the GitHub Actions `windows-latest` runner installs beads-desk with npm and uses a workspace in embedded mode. It is set up to check `bd` 1.4.0 installed with npm and the latest `bd` release installed with the install script.
+- macOS, Linux, or Windows. Tested with `bd` 1.5.1 on macOS. The Windows CI on the GitHub Actions `windows-latest` runner installs beads-desk with npm and uses a workspace in embedded mode. It is set up to check `bd` 1.5.1 installed with npm and the latest `bd` release installed with the install script.
 - Node.js 22 or later
-- The `bd` CLI. If `bd` is not on your `PATH`, set the `BD_BIN` environment variable to the path of the executable when you start the server.
+- The `bd` CLI, version 1.4.0 or later. Tested on macOS with 1.4.0 and 1.5.1, but not with the versions in between. Versions newer than 1.5.1 also run, but may include changes that have not been checked yet. If `bd` is not on your `PATH`, set the `BD_BIN` environment variable to the path of the executable when you start the server.
   - On Windows, the server finds `bd` installed with npm (`npm install -g @beads/bd`) automatically; if it cannot find a `bd` installed another way, set `BD_BIN` as shown in [Troubleshooting](https://github.com/seungyeop-lee/beads-desk/blob/main/USAGE.md#troubleshooting).
 - A beads workspace: a directory where you ran `bd init`
 
